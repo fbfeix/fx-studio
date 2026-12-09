@@ -143,10 +143,15 @@ if ! awk '
 fi
 grep -q 'nativeResourceForIntegration("display")' "${app}"
 grep -q 'QtGui/qpa/qplatformnativeinterface.h' "${app}"
-# The QPA header ships in the versioned private include tree. Qt::GuiPrivate
-# puts that tree on the include path. Qt 6.5 and newer keep the public API.
+# Ubuntu 24.04 ships the QPA header under QtGui/<version> and does not ship a
+# private Qt CMake package. The build adds that directory itself.
 qtcmake="${root}/frontend/cmake/ui-qt.cmake"
-grep -q 'GuiPrivate' "${qtcmake}"
+if grep -n 'GuiPrivate' "${qtcmake}"; then
+  echo 'Ubuntu 24.04 has no private Qt CMake package' >&2
+  exit 1
+fi
+grep -q 'qplatformnativeinterface.h' "${qtcmake}"
 grep -q 'VERSION_LESS 6.5' "${qtcmake}"
+grep -q 'target_include_directories' "${qtcmake}"
 
 echo 'ubuntu noble package ok'

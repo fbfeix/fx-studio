@@ -2,11 +2,6 @@ find_package(Qt6 REQUIRED Widgets Network Svg Xml)
 
 if(OS_LINUX OR OS_FREEBSD OR OS_OPENBSD)
   find_package(Qt6 REQUIRED Gui DBus)
-  # Qt 6.4 keeps the Wayland display on QPlatformNativeInterface. Its header
-  # is in the versioned private include tree, which Qt6::GuiPrivate adds.
-  if(Qt6Gui_VERSION VERSION_LESS 6.5)
-    find_package(Qt6 REQUIRED GuiPrivate)
-  endif()
 endif()
 
 if(NOT TARGET OBS::qt-wrappers)
@@ -18,8 +13,23 @@ target_link_libraries(
   PRIVATE Qt::Widgets Qt::Svg Qt::Xml Qt::Network OBS::qt-wrappers
 )
 
-if(TARGET Qt6::GuiPrivate)
-  target_link_libraries(obs-studio PRIVATE Qt6::GuiPrivate)
+# Qt 6.4 keeps the Wayland display on QPlatformNativeInterface. Ubuntu ships
+# that header under QtGui/<version> and does not provide a CMake package for it.
+if((OS_LINUX OR OS_FREEBSD OR OS_OPENBSD) AND Qt6Gui_VERSION VERSION_LESS 6.5)
+  get_target_property(_obs_qt_gui_includes Qt6::Gui INTERFACE_INCLUDE_DIRECTORIES)
+  set(_obs_qt_gui_private "")
+  foreach(_obs_qt_gui_dir IN LISTS _obs_qt_gui_includes)
+    if(
+      _obs_qt_gui_private STREQUAL ""
+      AND EXISTS "${_obs_qt_gui_dir}/${Qt6Gui_VERSION}/QtGui/qpa/qplatformnativeinterface.h"
+    )
+      set(_obs_qt_gui_private "${_obs_qt_gui_dir}/${Qt6Gui_VERSION}")
+    endif()
+  endforeach()
+  if(_obs_qt_gui_private STREQUAL "")
+    message(FATAL_ERROR "Qt ${Qt6Gui_VERSION} Wayland display header was not found")
+  endif()
+  target_include_directories(obs-studio PRIVATE "${_obs_qt_gui_private}")
 endif()
 
 set_target_properties(
