@@ -57,6 +57,7 @@ jobs:
           done
           echo "commitHash=${GITHUB_SHA:0:9}" >> $GITHUB_OUTPUT
 
+  # macOS, Windows and Flatpak run only for the upstream repository.
   macos-build:
     name: macOS 🍏
     if: github.repository_owner == 'obsproject'
