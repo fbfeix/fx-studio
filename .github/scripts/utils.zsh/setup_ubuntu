@@ -139,4 +139,11 @@ if [[ -f .gitmodules ]] {
 }
 popd
 
+local version_id
+version_id="$(source /etc/os-release && print ${VERSION_ID})"
+if [[ ${version_id} == 24.04 ]] {
+  log_group 'Building FFmpeg 8 and Mbed TLS 3 for Ubuntu 24.04...'
+  ${SCRIPT_HOME}/build-noble-deps ${project_root}/.deps/noble
+}
+
 log_group

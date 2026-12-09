@@ -28,6 +28,20 @@ if(OS_LINUX)
   # 0.0.1 would sort below the official obs-studio package, and apt would
   # replace this fork on the next upgrade. Epoch 1 keeps the fork installed.
   set(CPACK_DEBIAN_PACKAGE_EPOCH 1)
+  if(OBS_BUNDLE_DEPS_DIR)
+    set(_obs_deb_postinst "${CMAKE_BINARY_DIR}/obs-deb/postinst")
+    set(_obs_deb_postrm "${CMAKE_BINARY_DIR}/obs-deb/postrm")
+    file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/obs-deb")
+    file(WRITE "${_obs_deb_postinst}" "#!/bin/sh\nset -e\nif [ \"\$1\" = configure ]; then\n\tldconfig\nfi\n")
+    file(WRITE "${_obs_deb_postrm}" "#!/bin/sh\nset -e\nif [ \"\$1\" = remove ]; then\n\tldconfig\nfi\n")
+    file(
+      CHMOD
+      "${_obs_deb_postinst}"
+      "${_obs_deb_postrm}"
+      FILE_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
+    )
+    set(CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA "${_obs_deb_postinst}" "${_obs_deb_postrm}")
+  endif()
 elseif(OS_FREEBSD)
   set(CPACK_GENERATOR "FREEBSD")
 

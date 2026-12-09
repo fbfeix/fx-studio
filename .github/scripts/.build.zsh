@@ -209,10 +209,30 @@ build() {
       ;;
     ubuntu-*)
       local cmake_bin='/usr/bin/cmake'
+      local cmake_prefix="${project_root}/.deps"
+      if [[ -d ${project_root}/.deps/noble/lib ]] {
+        if (( ${+PKG_CONFIG_PATH} )) {
+          export PKG_CONFIG_PATH="${project_root}/.deps/noble/lib/pkgconfig:${PKG_CONFIG_PATH}"
+        } else {
+          export PKG_CONFIG_PATH="${project_root}/.deps/noble/lib/pkgconfig"
+        }
+        if (( ${+LD_LIBRARY_PATH} )) {
+          export LD_LIBRARY_PATH="${project_root}/.deps/noble/lib:${LD_LIBRARY_PATH}"
+        } else {
+          export LD_LIBRARY_PATH="${project_root}/.deps/noble/lib"
+        }
+        if (( ${+LIBRARY_PATH} )) {
+          export LIBRARY_PATH="${project_root}/.deps/noble/lib:${LIBRARY_PATH}"
+        } else {
+          export LIBRARY_PATH="${project_root}/.deps/noble/lib"
+        }
+        cmake_prefix="${project_root}/.deps/noble;${project_root}/.deps"
+        cmake_args+=(-DOBS_BUNDLE_DEPS_DIR:PATH="${project_root}/.deps/noble")
+      }
       cmake_args+=(
         --preset ubuntu-ci
         -DENABLE_BROWSER:BOOL=ON
-        -DCMAKE_PREFIX_PATH:PATH="${project_root}/.deps"
+        -DCMAKE_PREFIX_PATH:PATH="${cmake_prefix}"
         -DCEF_ROOT_DIR:PATH="${project_root}/.deps/cef_binary_${CEF_VERSION}_${target//ubuntu-/linux_}"
       )
 

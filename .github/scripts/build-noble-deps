@@ -1,0 +1,73 @@
+#!/bin/sh
+# Ubuntu 24.04 ships FFmpeg 6.1 and Mbed TLS 2.28. This source needs FFmpeg 8
+# and Mbed TLS 3. Build both into PREFIX so the 24.04 package can carry them.
+# A binary built on 26.04 cannot run here: its system libraries need glibc 2.43.
+set -eu
+
+FFMPEG_VERSION=8.0.4
+FFMPEG_URL="https://ffmpeg.org/releases/ffmpeg-${FFMPEG_VERSION}.tar.xz"
+FFMPEG_SHA256=4ac09a40b68b0d5328c195b264ed92021d821bfc26dfba80c3be25c47aec2e3a
+
+MBEDTLS_VERSION=3.6.8
+MBEDTLS_URL="https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-${MBEDTLS_VERSION}/mbedtls-${MBEDTLS_VERSION}.tar.bz2"
+MBEDTLS_SHA256=bc54b818e87f49c0b3281dd85d24adaede0e63b4e822e3fbd49c005a38b9595b
+
+prefix=${1:?usage: build-noble-deps PREFIX}
+
+if [ -e "${prefix}/lib/libavcodec.so" ] && [ -e "${prefix}/lib/libmbedtls.so" ]; then
+  exit 0
+fi
+
+sudo apt-get install -y --no-install-recommends nasm patchelf
+
+workdir=$(mktemp -d)
+trap 'rm -rf "${workdir}"' EXIT
+cd "${workdir}"
+
+fetch() {
+  url=$1
+  file=$2
+  sum=$3
+  curl --show-error --silent --location --output "${file}" "${url}"
+  echo "${sum}  ${file}" | sha256sum -c -
+}
+
+fetch "${FFMPEG_URL}" ffmpeg.tar.xz "${FFMPEG_SHA256}"
+fetch "${MBEDTLS_URL}" mbedtls.tar.bz2 "${MBEDTLS_SHA256}"
+
+mkdir ffmpeg mbedtls
+tar -xJf ffmpeg.tar.xz -C ffmpeg --strip-components 1
+tar -xjf mbedtls.tar.bz2 -C mbedtls --strip-components 1
+
+cmake -S mbedtls -B mbedtls/build \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_INSTALL_PREFIX="${prefix}" \
+  -DCMAKE_INSTALL_LIBDIR=lib \
+  -DUSE_SHARED_MBEDTLS_LIBRARY=ON \
+  -DUSE_STATIC_MBEDTLS_LIBRARY=OFF \
+  -DENABLE_PROGRAMS=OFF \
+  -DENABLE_TESTING=OFF \
+  -DCMAKE_INSTALL_RPATH='$ORIGIN' \
+  -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON
+cmake --build mbedtls/build --parallel "$(nproc)"
+cmake --install mbedtls/build
+
+(
+  cd ffmpeg
+  ./configure \
+    --prefix="${prefix}" \
+    --libdir="${prefix}/lib" \
+    --incdir="${prefix}/include" \
+    --enable-shared \
+    --disable-static \
+    --enable-gpl \
+    --enable-pic \
+    --disable-doc \
+    --disable-programs \
+    --disable-debug \
+    --extra-ldflags='-Wl,-rpath,$ORIGIN'
+  make -j"$(nproc)"
+  make install
+)
+
+find "${prefix}/lib" -type f -name 'lib*.so*' -exec patchelf --set-rpath '$ORIGIN' {} +

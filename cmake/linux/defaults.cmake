@@ -39,5 +39,21 @@ set(OBS_INSTALL_PREFIX "${CMAKE_INSTALL_PREFIX}")
 # Enable find_package targets to become globally available targets
 set(CMAKE_FIND_PACKAGE_TARGETS_GLOBAL TRUE)
 
+# Ubuntu 24.04 cannot install the FFmpeg 8 and Mbed TLS 3 sonames this source
+# links. The CI build for that release passes a prefix, and the package ships
+# those libraries next to libobs.
+set(OBS_BUNDLE_DEPS_DIR "" CACHE PATH "Directory with shared libraries to ship in the package")
+if(OBS_BUNDLE_DEPS_DIR)
+  file(GLOB _obs_bundled_deps "${OBS_BUNDLE_DEPS_DIR}/lib/lib*.so*")
+  if(NOT _obs_bundled_deps OR _obs_bundled_deps STREQUAL "${OBS_BUNDLE_DEPS_DIR}/lib/lib*.so*")
+    message(FATAL_ERROR "OBS_BUNDLE_DEPS_DIR is set but ${OBS_BUNDLE_DEPS_DIR}/lib has no shared libraries")
+  endif()
+  install(FILES ${_obs_bundled_deps} DESTINATION "${CMAKE_INSTALL_LIBDIR}" FOLLOW_SYMLINK_CHAIN)
+  # Modules are installed two directories below the libraries.
+  set(OBS_EXECUTABLE_RPATH "\$ORIGIN:\$ORIGIN/..:\$ORIGIN/../..:\$ORIGIN/../../..:\$ORIGIN/../${CMAKE_INSTALL_LIBDIR}")
+  set(OBS_LIBRARY_RPATH "\$ORIGIN:\$ORIGIN/..:\$ORIGIN/../..")
+  set(OBS_MODULE_RPATH "\$ORIGIN:\$ORIGIN/..:\$ORIGIN/../..:\$ORIGIN/../../..")
+endif()
+
 include(cpackconfig)
 include(ecmconfig)
