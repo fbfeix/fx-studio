@@ -49,7 +49,7 @@ if(OBS_BUNDLE_DEPS_DIR)
     message(FATAL_ERROR "OBS_BUNDLE_DEPS_DIR is set but ${OBS_BUNDLE_DEPS_DIR}/lib has no shared libraries")
   endif()
   # install(FILES) has no FOLLOW_SYMLINK_CHAIN. file(INSTALL) keeps the
-  # soname links and applies DESTDIR itself.
+  # soname links and stages them into the package prefix on its own.
   string(REPLACE ";" "\" \"" _obs_bundled_deps_quoted "${_obs_bundled_deps}")
   set(
     _obs_bundle_install_code
