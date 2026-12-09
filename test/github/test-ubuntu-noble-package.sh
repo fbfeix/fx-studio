@@ -116,5 +116,13 @@ fi
 git -C "${root}/plugins/obs-websocket" apply --check "${patch}"
 grep -q 'QCheckBox::toggled' "${root}/frontend/dialogs/OBSYoutubeActions.cpp"
 python3 "${root}/test/github/check-qt64-invoke.py"
+# Qt 6.4 QString::arg has no std::string_view overload. Qt 6.10 accepts it.
+legacy_row="${root}/frontend/plugin-manager/InstalledPluginRow.cpp"
+if grep -n '\.arg(kLegacyPluginInfoLink)' "${legacy_row}"; then
+  echo 'Qt 6.4: QString::arg does not take std::string_view' >&2
+  exit 1
+fi
+grep -q 'QString::fromUtf8' "${legacy_row}"
+grep -q 'kLegacyPluginInfoLink.data()' "${legacy_row}"
 
 echo 'ubuntu noble package ok'

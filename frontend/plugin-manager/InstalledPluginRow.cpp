@@ -107,9 +107,10 @@ InstalledPluginRow::InstalledPluginRow(QWidget *parent, const PluginManagerWindo
 			//warningIcon->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Maximum);
 			//warningIcon->setPixmap(getWarningIcon().pixmap(16, 16));
 
-			auto legacyInfo =
-				new QLabel{QTStr("PluginManager.Status.Legacy.Description").arg(kLegacyPluginInfoLink),
-					   moduleText};
+			const QString legacyPluginInfoLink = QString::fromUtf8(
+				kLegacyPluginInfoLink.data(), static_cast<qsizetype>(kLegacyPluginInfoLink.size()));
+			auto legacyInfo = new QLabel{
+				QTStr("PluginManager.Status.Legacy.Description").arg(legacyPluginInfoLink), moduleText};
 			legacyInfo->setTextInteractionFlags(Qt::LinksAccessibleByMouse);
 			legacyInfo->setOpenExternalLinks(true);
 			idian::Utils::addClass(legacyInfo, "description");
