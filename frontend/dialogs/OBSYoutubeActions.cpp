@@ -53,8 +53,7 @@ OBSYoutubeActions::OBSYoutubeActions(QWidget *parent, Auth *auth, bool broadcast
 		[](const QString &link) { QDesktopServices::openUrl(QUrl(link)); });
 
 	ui->scheduledTime->setVisible(false);
-	connect(ui->checkScheduledLater, &QCheckBox::checkStateChanged, this, [&](Qt::CheckState state) {
-		const bool checked = (state == Qt::Checked);
+	connect(ui->checkScheduledLater, &QCheckBox::toggled, this, [&](bool checked) {
 		ui->scheduledTime->setVisible(checked);
 		if (checked) {
 			ui->checkAutoStart->setVisible(true);

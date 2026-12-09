@@ -32,6 +32,14 @@
 #define QT_TO_UTF8(str) str.toUtf8().constData()
 #define MAX_LABEL_LENGTH 80
 
+/* QCheckBox::checkStateChanged arrived in Qt 6.7. The older signal still
+ * exists there, but it is deprecated and this tree builds with -Werror. */
+#if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
+#define OBS_CHECKBOX_STATE_CHANGED &QCheckBox::checkStateChanged
+#else
+#define OBS_CHECKBOX_STATE_CHANGED &QCheckBox::stateChanged
+#endif
+
 class QDataStream;
 class QComboBox;
 class QWidget;

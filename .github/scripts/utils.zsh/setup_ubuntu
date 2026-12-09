@@ -139,6 +139,12 @@ if [[ -f .gitmodules ]] {
 }
 popd
 
+local websocket_dialog="${project_root}/plugins/obs-websocket/src/forms/SettingsDialog.cpp"
+if [[ -f ${websocket_dialog} ]] && ! grep -q 'QT_VERSION_CHECK(6, 7, 0)' ${websocket_dialog} {
+  log_group 'Keeping obs-websocket building on Qt 6.4...'
+  git -C ${project_root}/plugins/obs-websocket apply ${project_root}/build-aux/patches/obs-websocket-qt64.patch
+}
+
 local version_id
 version_id="$(source /etc/os-release && print ${VERSION_ID})"
 if [[ ${version_id} == 24.04 ]] {

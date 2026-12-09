@@ -279,7 +279,7 @@ QWidget *OBSPropertiesView::AddCheckbox(obs_property_t *prop)
 	QCheckBox *checkbox = new QCheckBox(QT_UTF8(desc));
 	checkbox->setCheckState(val ? Qt::Checked : Qt::Unchecked);
 
-	QWidget *widget = NewWidget(prop, checkbox, &QCheckBox::checkStateChanged);
+	QWidget *widget = NewWidget(prop, checkbox, OBS_CHECKBOX_STATE_CHANGED);
 
 	if (!long_desc) {
 		return widget;

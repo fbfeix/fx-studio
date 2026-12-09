@@ -90,7 +90,12 @@ void OBSMessageBox::warning(QWidget *parent, const QString &title, const QString
 	QMessageBox mb(QMessageBox::Warning, title, text, QMessageBox::NoButton, parent);
 	if (enableRichText) {
 		mb.setTextFormat(Qt::RichText);
+		/* QMessageBox::setOption arrived in Qt 6.6. Linux dialogs already
+		 * draw rich text; the option only forces that on platforms
+		 * whose native alert does not. */
+#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
 		mb.setOption(QMessageBox::Option::DontUseNativeDialog, true);
+#endif
 	}
 	mb.addButton(tr("OK"), QMessageBox::AcceptRole);
 	mb.exec();

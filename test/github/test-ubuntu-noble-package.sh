@@ -91,4 +91,24 @@ cpack="${root}/cmake/linux/cpackconfig.cmake"
 grep -q 'OBS_BUNDLE_DEPS_DIR' "${cpack}"
 grep -q 'ldconfig' "${cpack}"
 
+# Ubuntu 24.04 ships Qt 6.4. QMessageBox::setOption arrived in 6.6 and
+# QCheckBox::checkStateChanged in 6.7. Newer Qt keeps the new calls.
+grep -q 'QT_VERSION_CHECK(6, 6, 0)' "${root}/shared/qt/wrappers/qt-wrappers.cpp"
+grep -q 'setOption' "${root}/shared/qt/wrappers/qt-wrappers.cpp"
+grep -q 'QT_VERSION_CHECK(6, 6, 0)' "${root}/frontend/OBSApp.cpp"
+grep -q 'QT_VERSION_CHECK(6, 7, 0)' "${root}/shared/qt/wrappers/qt-wrappers.hpp"
+grep -q 'checkStateChanged' "${root}/shared/qt/wrappers/qt-wrappers.hpp"
+grep -q 'stateChanged' "${root}/shared/qt/wrappers/qt-wrappers.hpp"
+grep -q 'OBS_CHECKBOX_STATE_CHANGED' "${root}/shared/properties-view/properties-view.cpp"
+grep -q 'OBS_CHECKBOX_STATE_CHANGED' "${root}/frontend/dialogs/OBSBasicTransform.cpp"
+grep -q 'OBS_CHECKBOX_STATE_CHANGED' "${root}/frontend/settings/OBSBasicSettings.cpp"
+# obs-websocket is an upstream submodule. The Qt 6.4 guard is applied at
+# build time so the recorded submodule commit stays unchanged.
+patch="${root}/build-aux/patches/obs-websocket-qt64.patch"
+grep -q 'QT_VERSION_CHECK(6, 7, 0)' "${patch}"
+grep -q 'stateChanged' "${patch}"
+grep -q 'obs-websocket-qt64.patch' "${root}/.github/scripts/utils.zsh/setup_ubuntu"
+git -C "${root}/plugins/obs-websocket" apply --check "${patch}"
+grep -q 'QCheckBox::toggled' "${root}/frontend/dialogs/OBSYoutubeActions.cpp"
+
 echo 'ubuntu noble package ok'
