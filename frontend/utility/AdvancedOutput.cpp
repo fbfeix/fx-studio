@@ -783,7 +783,7 @@ bool AdvancedOutput::StartStreaming(obs_service_t *service)
 	return false;
 }
 
-bool AdvancedOutput::StartRecording()
+bool AdvancedOutput::ConfigureRecordingOutput()
 {
 	const char *path;
 	const char *recFormat;
@@ -846,6 +846,22 @@ bool AdvancedOutput::StartRecording()
 		obs_output_update(fileOutput, settings);
 	}
 
+	return true;
+}
+
+bool AdvancedOutput::PrepareRecording()
+{
+	if (RecordingActive()) {
+		return true;
+	}
+	return ConfigureRecordingOutput();
+}
+
+bool AdvancedOutput::StartRecording()
+{
+	if (!ConfigureRecordingOutput()) {
+		return false;
+	}
 	if (!obs_output_start(fileOutput)) {
 		QString error_reason;
 		const char *error = obs_output_get_last_error(fileOutput);

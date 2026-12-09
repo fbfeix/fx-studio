@@ -52,8 +52,23 @@ obs_video_info MakeVideoInfo(const obs_video_info &main, const VerticalConfig &c
 std::string UniqueName(const std::string &base, const std::vector<std::string> &taken);
 
 /* File path of the vertical recording next to the main recording:
- * "/dir/name.mkv" -> "/dir/name-vertical.mkv". */
+ * "/dir/name.mkv" -> "/dir/name-vertical.mkv". The directory stays the one
+ * of the main recording. */
 std::string VerticalRecordingPath(const std::string &mainPath);
+
+/* One finished take in the recording directory. A take can have the landscape
+ * file, the vertical file, or both. name is the shared stem ("2026-12-08 09-44-45"). */
+struct RecordingTake {
+	std::string name;
+	std::string normalPath;
+	std::string verticalPath;
+	uint64_t normalBytes = 0;
+	uint64_t verticalBytes = 0;
+};
+
+/* Video files in directory, newest name first. "name.ext" and
+ * "name-vertical.ext" are one take. A missing directory yields an empty list. */
+std::vector<RecordingTake> ListRecordingTakes(const std::string &directory);
 
 /* Links main canvas scenes to vertical scenes (by UUID), so switching the main
  * program scene can switch the vertical canvas too. Several main scenes may
@@ -117,6 +132,28 @@ public:
 
 private:
 	Origin origin = Origin::None;
+};
+
+/* The vertical recording has its own button. Starting or stopping the main
+ * recording never starts or stops the vertical file. */
+class RecordingSession {
+public:
+	enum class Command { None, Start, Stop };
+
+	[[nodiscard]] Command OnMainStarted() const noexcept { return Command::None; }
+	[[nodiscard]] Command OnMainStopped() const noexcept { return Command::None; }
+	Command OnButton();
+	void OnEnded() noexcept;
+
+	/* True from the click that starts it until the file has closed. */
+	[[nodiscard]] bool Active() const noexcept
+	{
+		return state == State::Active || state == State::Stopping;
+	}
+
+private:
+	enum class State { Idle, Active, Stopping };
+	State state = State::Idle;
 };
 
 } // namespace OBS::Vertical

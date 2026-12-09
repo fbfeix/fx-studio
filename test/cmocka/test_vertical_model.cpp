@@ -1,3 +1,7 @@
+#include <filesystem>
+#include <fstream>
+#include <vector>
+
 extern "C" {
 #include <stdarg.h>
 #include <stddef.h>
@@ -7,8 +11,6 @@ extern "C" {
 
 #include <obs-data.h>
 #include <obs.h>
-
-#include <vector>
 
 #include <utility/vertical/VerticalModel.hpp>
 
@@ -213,6 +215,106 @@ static void vertical_path_keeps_hidden_file_name(void **)
 static void vertical_path_empty_stays_empty(void **)
 {
 	assert_true(VerticalRecordingPath("").empty());
+}
+
+static std::filesystem::path MakeTakeDir()
+{
+	auto dir = std::filesystem::temp_directory_path() / "obs-takes";
+	std::filesystem::remove_all(dir);
+	std::filesystem::create_directories(dir);
+	return dir;
+}
+
+static void Touch(const std::filesystem::path &file)
+{
+	std::ofstream out(file);
+	out << "x";
+}
+
+static void list_pairs_file_from_vertical_recording_path(void **)
+{
+	auto dir = MakeTakeDir();
+	auto main = dir / "2026-12-08 09-44-45.mov";
+	Touch(main);
+	Touch(VerticalRecordingPath(main.string()));
+
+	auto takes = ListRecordingTakes(dir.string());
+
+	assert_int_equal(takes.size(), 1);
+	assert_string_equal(takes[0].name.c_str(), "2026-12-08 09-44-45");
+	assert_string_equal(takes[0].normalPath.c_str(), main.string().c_str());
+	assert_string_equal(takes[0].verticalPath.c_str(), VerticalRecordingPath(main.string()).c_str());
+	assert_true(takes[0].normalBytes > 0);
+	assert_true(takes[0].verticalBytes > 0);
+	std::filesystem::remove_all(dir);
+}
+
+static void list_keeps_vertical_without_normal(void **)
+{
+	auto dir = MakeTakeDir();
+	Touch(dir / "2026-12-03 16-10-03-vertical.mov");
+
+	auto takes = ListRecordingTakes(dir.string());
+
+	assert_int_equal(takes.size(), 1);
+	assert_string_equal(takes[0].name.c_str(), "2026-12-03 16-10-03");
+	assert_true(takes[0].normalPath.empty());
+	assert_false(takes[0].verticalPath.empty());
+	std::filesystem::remove_all(dir);
+}
+
+static void list_keeps_normal_without_vertical(void **)
+{
+	auto dir = MakeTakeDir();
+	Touch(dir / "2026-12-08 10-23-30.mov");
+
+	auto takes = ListRecordingTakes(dir.string());
+
+	assert_int_equal(takes.size(), 1);
+	assert_string_equal(takes[0].name.c_str(), "2026-12-08 10-23-30");
+	assert_false(takes[0].normalPath.empty());
+	assert_true(takes[0].verticalPath.empty());
+	std::filesystem::remove_all(dir);
+}
+
+static void list_ignores_other_files_and_sorts_newest_name_first(void **)
+{
+	auto dir = MakeTakeDir();
+	Touch(dir / "2026-12-04 20-58-57.mov");
+	Touch(dir / "2026-12-08 09-44-45.mkv");
+	Touch(dir / "2026-12-08 09-44-45-vertical.mkv");
+	Touch(dir / "notes.txt");
+	std::filesystem::create_directory(dir / "subdir");
+	Touch(dir / "subdir" / "ignored.mov");
+
+	auto takes = ListRecordingTakes(dir.string());
+
+	assert_int_equal(takes.size(), 2);
+	assert_string_equal(takes[0].name.c_str(), "2026-12-08 09-44-45");
+	assert_false(takes[0].verticalPath.empty());
+	assert_string_equal(takes[1].name.c_str(), "2026-12-04 20-58-57");
+	assert_true(takes[1].verticalPath.empty());
+	std::filesystem::remove_all(dir);
+}
+
+static void list_does_not_pair_different_extensions(void **)
+{
+	auto dir = MakeTakeDir();
+	Touch(dir / "take.mov");
+	Touch(dir / "take-vertical.mkv");
+
+	auto takes = ListRecordingTakes(dir.string());
+
+	assert_int_equal(takes.size(), 2);
+	assert_true(takes[0].verticalPath.empty() || takes[0].normalPath.empty());
+	assert_true(takes[1].verticalPath.empty() || takes[1].normalPath.empty());
+	std::filesystem::remove_all(dir);
+}
+
+static void list_missing_directory_is_empty(void **)
+{
+	auto takes = ListRecordingTakes("/tmp/obs-takes-does-not-exist");
+	assert_int_equal(takes.size(), 0);
 }
 
 static void pairs_lookup_returns_vertical_scene(void **)
@@ -481,6 +583,52 @@ static void session_ended_stream_can_restart(void **)
 	assert_true(session.OnManualToggle());
 }
 
+static void recording_main_start_does_not_start_vertical(void **)
+{
+	RecordingSession session;
+
+	assert_int_equal(int(session.OnMainStarted()), int(RecordingSession::Command::None));
+	assert_false(session.Active());
+}
+
+static void recording_main_stop_leaves_manual_running(void **)
+{
+	RecordingSession session;
+
+	assert_int_equal(int(session.OnButton()), int(RecordingSession::Command::Start));
+	assert_int_equal(int(session.OnMainStarted()), int(RecordingSession::Command::None));
+	assert_int_equal(int(session.OnMainStopped()), int(RecordingSession::Command::None));
+	assert_true(session.Active());
+}
+
+static void recording_button_stops_and_ignores_while_stopping(void **)
+{
+	RecordingSession session;
+
+	assert_int_equal(int(session.OnButton()), int(RecordingSession::Command::Start));
+	assert_int_equal(int(session.OnButton()), int(RecordingSession::Command::Stop));
+	assert_true(session.Active());
+	assert_int_equal(int(session.OnButton()), int(RecordingSession::Command::None));
+}
+
+static void recording_main_stop_when_idle_does_nothing(void **)
+{
+	RecordingSession session;
+
+	assert_int_equal(int(session.OnMainStopped()), int(RecordingSession::Command::None));
+	assert_false(session.Active());
+}
+
+static void recording_ended_can_restart(void **)
+{
+	RecordingSession session;
+	session.OnButton();
+	session.OnEnded();
+
+	assert_false(session.Active());
+	assert_int_equal(int(session.OnButton()), int(RecordingSession::Command::Start));
+}
+
 int main()
 {
 	const struct CMUnitTest tests[] = {
@@ -502,6 +650,12 @@ int main()
 		cmocka_unit_test(vertical_path_ignores_dots_in_directories),
 		cmocka_unit_test(vertical_path_keeps_hidden_file_name),
 		cmocka_unit_test(vertical_path_empty_stays_empty),
+		cmocka_unit_test(list_pairs_file_from_vertical_recording_path),
+		cmocka_unit_test(list_keeps_vertical_without_normal),
+		cmocka_unit_test(list_keeps_normal_without_vertical),
+		cmocka_unit_test(list_ignores_other_files_and_sorts_newest_name_first),
+		cmocka_unit_test(list_does_not_pair_different_extensions),
+		cmocka_unit_test(list_missing_directory_is_empty),
 		cmocka_unit_test(pairs_lookup_returns_vertical_scene),
 		cmocka_unit_test(pairs_set_replaces_existing),
 		cmocka_unit_test(pairs_allow_many_main_scenes_per_vertical),
@@ -527,6 +681,11 @@ int main()
 		cmocka_unit_test(session_manual_start_survives_main_stop),
 		cmocka_unit_test(session_manual_toggle_stops_auto_stream),
 		cmocka_unit_test(session_ended_stream_can_restart),
+		cmocka_unit_test(recording_main_start_does_not_start_vertical),
+		cmocka_unit_test(recording_main_stop_leaves_manual_running),
+		cmocka_unit_test(recording_button_stops_and_ignores_while_stopping),
+		cmocka_unit_test(recording_main_stop_when_idle_does_nothing),
+		cmocka_unit_test(recording_ended_can_restart),
 	};
 
 	return cmocka_run_group_tests(tests, NULL, NULL);

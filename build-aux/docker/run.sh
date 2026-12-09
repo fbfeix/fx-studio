@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 # Start the Docker-built OBS Studio GUI on the host's X11 display.
 # Requires a prior build-aux/docker/build.sh run.
-# Settings persist in build_docker/config (separate from a system OBS install).
-# The host home directory is mounted at the same path so scene files and
-# recording paths from the user's profiles work unchanged.
+# Scenes and profiles come from the installed Flatpak OBS
+# (~/.var/app/com.obsproject.Studio/config). Do not run both at once:
+# they write the same files. build_docker/config stays only as HOME so
+# a container crash cannot litter the real home with dotfiles.
+# The host home directory is mounted at the same path so recording paths
+# from the profiles work unchanged.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -20,6 +23,7 @@ docker run --rm "${GPU_ARGS[@]}" \
   --user "$(id -u):$(id -g)" \
   --group-add video --group-add "$(getent group render | cut -d: -f3 || echo video)" \
   -e HOME=/src/build_docker/config \
+  -e XDG_CONFIG_HOME="${HOME}/.var/app/com.obsproject.Studio/config" \
   -e LANG=C.UTF-8 \
   -e DISPLAY="${DISPLAY:-:0}" \
   -e XDG_RUNTIME_DIR=/tmp/xdg \

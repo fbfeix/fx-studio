@@ -1,6 +1,10 @@
 #include "VerticalModel.hpp"
 
 #include <algorithm>
+#include <cctype>
+#include <cstring>
+#include <filesystem>
+#include <map>
 
 namespace OBS::Vertical {
 
@@ -10,6 +14,22 @@ constexpr int64_t kMaxDimension = 16384;
 bool IsValidDimension(int64_t value)
 {
 	return value > 0 && value <= kMaxDimension;
+}
+
+constexpr const char *kVerticalSuffix = "-vertical";
+
+std::string Lower(std::string value)
+{
+	for (char &c : value) {
+		c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+	}
+	return value;
+}
+
+bool IsVideoExtension(const std::string &extension)
+{
+	const std::string ext = Lower(extension);
+	return ext == ".mov" || ext == ".mkv" || ext == ".mp4" || ext == ".m4v" || ext == ".flv" || ext == ".ts";
 }
 } // namespace
 
@@ -95,6 +115,80 @@ std::string UniqueName(const std::string &base, const std::vector<std::string> &
 			return candidate;
 		}
 	}
+}
+
+std::vector<RecordingTake> ListRecordingTakes(const std::string &directory)
+{
+	namespace fs = std::filesystem;
+	std::error_code error;
+	if (directory.empty() || !fs::is_directory(directory, error)) {
+		return {};
+	}
+
+	struct Key {
+		std::string name;
+		std::string extension;
+
+		bool operator<(const Key &other) const
+		{
+			if (name != other.name) {
+				return name < other.name;
+			}
+			return extension < other.extension;
+		}
+	};
+
+	std::map<Key, RecordingTake> takes;
+	for (const auto &entry : fs::directory_iterator(directory, error)) {
+		if (error || !entry.is_regular_file(error)) {
+			continue;
+		}
+		const fs::path file = entry.path();
+		const std::string filename = file.filename().string();
+		if (filename.empty() || filename[0] == '.') {
+			continue;
+		}
+		const std::string extension = file.extension().string();
+		if (!IsVideoExtension(extension)) {
+			continue;
+		}
+
+		std::string stem = file.stem().string();
+		const bool vertical = stem.size() > strlen(kVerticalSuffix) &&
+				      stem.compare(stem.size() - strlen(kVerticalSuffix), strlen(kVerticalSuffix),
+						   kVerticalSuffix) == 0;
+		if (vertical) {
+			stem.resize(stem.size() - strlen(kVerticalSuffix));
+		}
+		if (stem.empty()) {
+			continue;
+		}
+
+		RecordingTake &take = takes[{stem, Lower(extension)}];
+		take.name = stem;
+		std::error_code sizeError;
+		const auto bytes = entry.file_size(sizeError);
+		if (vertical) {
+			take.verticalPath = file.string();
+			take.verticalBytes = sizeError ? 0 : static_cast<uint64_t>(bytes);
+		} else {
+			take.normalPath = file.string();
+			take.normalBytes = sizeError ? 0 : static_cast<uint64_t>(bytes);
+		}
+	}
+
+	std::vector<RecordingTake> result;
+	result.reserve(takes.size());
+	for (auto &item : takes) {
+		result.push_back(std::move(item.second));
+	}
+	std::sort(result.begin(), result.end(), [](const RecordingTake &a, const RecordingTake &b) {
+		if (a.name != b.name) {
+			return a.name > b.name;
+		}
+		return a.normalPath + a.verticalPath > b.normalPath + b.verticalPath;
+	});
+	return result;
 }
 
 std::string VerticalRecordingPath(const std::string &mainPath)
@@ -278,6 +372,24 @@ bool StreamSession::OnManualToggle()
 	}
 	origin = Origin::Manual;
 	return true;
+}
+
+RecordingSession::Command RecordingSession::OnButton()
+{
+	if (state == State::Stopping) {
+		return Command::None;
+	}
+	if (state == State::Active) {
+		state = State::Stopping;
+		return Command::Stop;
+	}
+	state = State::Active;
+	return Command::Start;
+}
+
+void RecordingSession::OnEnded() noexcept
+{
+	state = State::Idle;
 }
 
 } // namespace OBS::Vertical

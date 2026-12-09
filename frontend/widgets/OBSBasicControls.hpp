@@ -36,6 +36,10 @@ private slots:
 	void RecordingStopping();
 	void RecordingStopped();
 
+	void VerticalRecordingStarted();
+	void VerticalRecordingStopping();
+	void VerticalRecordingStopped();
+
 	void ReplayBufferStarted();
 	void ReplayBufferStopping();
 	void ReplayBufferStopped();
@@ -57,6 +61,7 @@ signals:
 	void StreamButtonClicked();
 	void BroadcastButtonClicked();
 	void RecordButtonClicked();
+	void VerticalRecordButtonClicked();
 	void PauseRecordButtonClicked();
 	void ReplayBufferButtonClicked();
 	void SaveReplayBufferButtonClicked();

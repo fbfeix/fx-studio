@@ -1016,6 +1016,7 @@ private slots:
 
 	/* Record action (start/stop) slot */
 	void RecordActionTriggered();
+	void VerticalRecordActionTriggered();
 
 	/* Record pause (pause/unpause) slot */
 	void RecordPauseToggled();
@@ -1025,7 +1026,9 @@ public slots:
 	void StopRecording();
 
 	void RecordingStart();
-	void StartVerticalRecording();
+	bool StartVerticalRecording();
+	void VerticalRecordingStop(int code);
+	void RefreshRecordingsDock();
 	void VerticalStreamStatusChanged(int status, int code, QString message);
 	void RecordStopping();
 	void RecordingStop(int code, QString last_error);
@@ -1045,6 +1048,10 @@ signals:
 	void RecordingUnpaused();
 	void RecordingStopping();
 	void RecordingStopped();
+
+	void VerticalRecordingStarted();
+	void VerticalRecordingStopping();
+	void VerticalRecordingStopped();
 
 	/* -------------------------------------
 	 * MARK: - OBSBasic_ReplayBuffer
@@ -1157,9 +1164,11 @@ private:
 	std::vector<OBS::Canvas> canvases;
 	OBS::Vertical::VerticalCanvas verticalCanvas;
 	OBS::Vertical::VerticalRecording verticalRecording;
+	OBS::Vertical::RecordingSession verticalRecordSession;
 	OBS::Vertical::VerticalStreaming verticalStreaming;
 	OBS::Vertical::StreamSession verticalStreamSession;
 	QPointer<OBSDock> verticalDock;
+	QPointer<OBSDock> recordingsDock;
 
 	[[nodiscard]] std::filesystem::path VerticalStreamSettingsPath() const;
 	[[nodiscard]] OBS::Vertical::VerticalStreamSettings LoadVerticalStreamSettings() const;

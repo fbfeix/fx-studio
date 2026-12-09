@@ -59,6 +59,9 @@ public:
 
 	[[nodiscard]] const VerticalConfig &Config() const noexcept { return config; }
 
+	/* When false, starting the main recording does not start a vertical file. */
+	void SetRecord(bool enabled);
+
 private:
 	void NotifyChanged() const;
 

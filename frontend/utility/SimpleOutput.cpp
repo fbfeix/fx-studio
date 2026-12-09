@@ -888,10 +888,18 @@ bool SimpleOutput::ConfigureRecording(bool updateReplayBuffer)
 	return true;
 }
 
+bool SimpleOutput::PrepareRecording()
+{
+	if (RecordingActive()) {
+		return true;
+	}
+	UpdateRecording();
+	return ConfigureRecording(false);
+}
+
 bool SimpleOutput::StartRecording()
 {
-	UpdateRecording();
-	if (!ConfigureRecording(false)) {
+	if (!PrepareRecording()) {
 		return false;
 	}
 	if (!obs_output_start(fileOutput)) {

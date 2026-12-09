@@ -7,6 +7,19 @@
 
 namespace OBS::Vertical {
 
+void VerticalRecording::OnOutputStop(void *data, calldata_t *params)
+{
+	auto *self = static_cast<VerticalRecording *>(data);
+	if (!self->onStopped) {
+		return;
+	}
+	auto *output = static_cast<obs_output_t *>(calldata_ptr(params, "output"));
+	if (self->current.output && self->current.output.Get() != output) {
+		return;
+	}
+	self->onStopped(static_cast<int>(calldata_int(params, "code")));
+}
+
 bool VerticalRecording::Start(obs_output_t *mainOutput, obs_canvas_t *canvas)
 {
 	PruneFinishing();
@@ -58,6 +71,7 @@ bool VerticalRecording::Start(obs_output_t *mainOutput, obs_canvas_t *canvas)
 	}
 
 	obs_output_set_video_encoder(output, videoEncoder);
+	current.stopSignal.Connect(obs_output_get_signal_handler(output), "stop", OnOutputStop, this);
 
 	audioEncoders.clear();
 	for (size_t i = 0; i < MAX_OUTPUT_AUDIO_ENCODERS; i++) {
@@ -83,9 +97,12 @@ bool VerticalRecording::Start(obs_output_t *mainOutput, obs_canvas_t *canvas)
 	if (!obs_output_start(output)) {
 		const char *error = obs_output_get_last_error(output);
 		blog(LOG_WARNING, "[vertical] Failed to start recording: %s", error ? error : "unknown error");
+		lastPath.clear();
+		current = Session{};
 		return false;
 	}
 
+	lastPath = path;
 	blog(LOG_INFO, "[vertical] Recording started: %s", path.c_str());
 	return true;
 }

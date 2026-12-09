@@ -21,6 +21,8 @@ target_sources(
   PRIVATE
     dialogs/VerticalStreamDialog.cpp
     dialogs/VerticalStreamDialog.hpp
+    docks/RecordingsDock.cpp
+    docks/RecordingsDock.hpp
     docks/VerticalCanvasDock.cpp
     docks/VerticalCanvasDock.hpp
     utility/vertical/VerticalCanvas.cpp

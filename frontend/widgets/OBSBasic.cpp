@@ -27,6 +27,7 @@
 
 #include <obs-module.h>
 
+#include <docks/RecordingsDock.hpp>
 #include <docks/VerticalCanvasDock.hpp>
 
 #ifdef YOUTUBE_ENABLED
@@ -171,6 +172,7 @@ OBSBasic::OBSBasic(QWidget *parent) : OBSMainWindow(parent), undo_s(ui), ui(new 
 		[this]() {
 			this->recordingStarted = false;
 			this->recordingPaused = false;
+			RefreshRecordingsDock();
 		},
 		Qt::DirectConnection);
 
@@ -191,6 +193,8 @@ OBSBasic::OBSBasic(QWidget *parent) : OBSMainWindow(parent), undo_s(ui), ui(new 
 	connect(controls, &OBSBasicControls::BroadcastButtonClicked, this, &OBSBasic::BroadcastButtonClicked);
 
 	connect(controls, &OBSBasicControls::RecordButtonClicked, this, &OBSBasic::RecordActionTriggered);
+	connect(controls, &OBSBasicControls::VerticalRecordButtonClicked, this,
+		&OBSBasic::VerticalRecordActionTriggered);
 	connect(controls, &OBSBasicControls::PauseRecordButtonClicked, this, &OBSBasic::RecordPauseToggled);
 
 	connect(controls, &OBSBasicControls::ReplayBufferButtonClicked, this, &OBSBasic::ReplayBufferActionTriggered);
@@ -254,6 +258,19 @@ OBSBasic::OBSBasic(QWidget *parent) : OBSMainWindow(parent), undo_s(ui), ui(new 
 	auto *verticalContent = new VerticalCanvasDock(verticalCanvas, verticalDock);
 	verticalContent->SetStreamSettingsHandler([this]() { ShowVerticalStreamSettings(); });
 	verticalContent->SetStreamToggleHandler([this]() { ToggleVerticalStream(); });
+	QPointer<OBSBasic> self(this);
+	verticalRecording.SetStoppedCallback([self](int code) {
+		if (!self) {
+			return;
+		}
+		QMetaObject::invokeMethod(
+			self, [self, code]() {
+				if (self) {
+					self->VerticalRecordingStop(code);
+				}
+			},
+			Qt::QueuedConnection);
+	});
 	verticalDock->setWidget(verticalContent);
 	verticalStreaming.SetStatusCallback(
 		[this](OBS::Vertical::VerticalStreaming::Status status, int code, const std::string &message) {
@@ -267,6 +284,28 @@ OBSBasic::OBSBasic(QWidget *parent) : OBSMainWindow(parent), undo_s(ui), ui(new 
 	 * must be destroyed explicitly before libobs shuts down. */
 	addDockWidget(Qt::RightDockWidgetArea, verticalDock);
 	ui->menuDocks->addAction(verticalDock->toggleViewAction());
+
+	recordingsDock = new OBSDock(this);
+	recordingsDock->setObjectName(QStringLiteral("recordingsDock"));
+	recordingsDock->setWindowTitle(QTStr("Basic.Recordings.Title"));
+	auto *recordingsContent = new RecordingsDock(recordingsDock);
+	recordingsContent->SetDirectorySource([this]() {
+		const char *mode = config_get_string(Config(), "Output", "Mode");
+		const char *type = config_get_string(Config(), "AdvOut", "RecType");
+		const char *advanced = strcmp(type ? type : "", "Standard")
+					       ? config_get_string(Config(), "AdvOut", "FFFilePath")
+					       : config_get_string(Config(), "AdvOut", "RecFilePath");
+		const char *path = strcmp(mode ? mode : "", "Advanced")
+					   ? config_get_string(Config(), "SimpleOutput", "FilePath")
+					   : advanced;
+		return path ? QString::fromUtf8(path) : QString();
+	});
+	recordingsDock->setWidget(recordingsContent);
+	recordingsDock->setFeatures(QDockWidget::DockWidgetClosable | QDockWidget::DockWidgetMovable |
+				    QDockWidget::DockWidgetFloatable);
+	addDockWidget(Qt::RightDockWidgetArea, recordingsDock);
+	splitDockWidget(verticalDock, recordingsDock, Qt::Vertical);
+	ui->menuDocks->addAction(recordingsDock->toggleViewAction());
 
 	startingDockLayout = saveState();
 
@@ -1341,7 +1380,9 @@ void OBSBasic::applicationShutdown() noexcept
 	ClearHotkeys();
 
 	service = nullptr;
+	verticalRecording.SetStoppedCallback(nullptr);
 	verticalRecording.Reset();
+	verticalRecordSession.OnEnded();
 	verticalStreaming.Reset();
 	verticalStreamSession.OnEnded();
 	verticalStreaming.SetStatusCallback(nullptr);
@@ -1357,6 +1398,7 @@ void OBSBasic::applicationShutdown() noexcept
 
 	/* The vertical dock references verticalCanvas and holds libobs signal
 	 * connections, so it must go before OBSBasic members and libobs. */
+	delete recordingsDock;
 	delete verticalDock;
 
 	obs_display_remove_draw_callback(ui->preview->GetDisplay(), OBSBasic::RenderMain, this);

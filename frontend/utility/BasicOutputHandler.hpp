@@ -75,6 +75,9 @@ struct BasicOutputHandler {
 							SetupStreamingContinuation_t continuation) = 0;
 	virtual bool StartStreaming(obs_service_t *service) = 0;
 	virtual bool StartRecording() = 0;
+	/* Apply the recording encoder and file settings without starting. When a
+	 * recording is already active the current file is left untouched. */
+	virtual bool PrepareRecording() { return RecordingActive(); }
 	virtual bool StartReplayBuffer() { return false; }
 	virtual bool StartVirtualCam();
 	virtual void StopStreaming(bool force = false) = 0;

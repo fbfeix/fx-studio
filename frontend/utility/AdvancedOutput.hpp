@@ -36,6 +36,8 @@ struct AdvancedOutput : BasicOutputHandler {
 							SetupStreamingContinuation_t continuation) override;
 	virtual bool StartStreaming(obs_service_t *service) override;
 	virtual bool StartRecording() override;
+	virtual bool PrepareRecording() override;
+	bool ConfigureRecordingOutput();
 	virtual bool StartReplayBuffer() override;
 	virtual void StopStreaming(bool force) override;
 	virtual void StopRecording(bool force) override;

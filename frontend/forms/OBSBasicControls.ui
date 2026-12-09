@@ -160,6 +160,22 @@
        </layout>
       </item>
       <item>
+       <widget class="QPushButton" name="verticalRecordButton">
+        <property name="enabled">
+         <bool>true</bool>
+        </property>
+        <property name="sizePolicy">
+         <sizepolicy hsizetype="MinimumExpanding" vsizetype="Fixed">
+          <horstretch>0</horstretch>
+          <verstretch>0</verstretch>
+         </sizepolicy>
+        </property>
+        <property name="text">
+         <string>Basic.Vertical.StartRecording</string>
+        </property>
+       </widget>
+      </item>
+      <item>
        <layout class="QHBoxLayout" name="replayBufferLayout">
         <property name="spacing">
          <number>2</number>

@@ -233,6 +233,15 @@ void VerticalCanvas::SetPair(obs_source_t *scene, obs_source_t *verticalScene)
 	NotifyChanged();
 }
 
+void VerticalCanvas::SetRecord(bool enabled)
+{
+	if (config.record == enabled) {
+		return;
+	}
+	config.record = enabled;
+	blog(LOG_INFO, "[vertical] Recording %s", enabled ? "enabled" : "disabled");
+}
+
 void VerticalCanvas::ApplyVideo()
 {
 	OBSCanvas target = GetCanvas();

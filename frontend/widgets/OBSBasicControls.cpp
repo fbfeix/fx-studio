@@ -25,6 +25,9 @@ OBSBasicControls::OBSBasicControls(OBSBasic *main) : QFrame(nullptr), ui(new Ui:
 		ui->recordButton, &QPushButton::clicked, this, [this]() { emit this->RecordButtonClicked(); },
 		Qt::DirectConnection);
 	connect(
+		ui->verticalRecordButton, &QPushButton::clicked, this,
+		[this]() { emit this->VerticalRecordButtonClicked(); }, Qt::DirectConnection);
+	connect(
 		ui->pauseRecordButton, &QPushButton::clicked, this, [this]() { emit this->PauseRecordButtonClicked(); },
 		Qt::DirectConnection);
 	connect(
@@ -81,6 +84,10 @@ OBSBasicControls::OBSBasicControls(OBSBasic *main) : QFrame(nullptr), ui(new Ui:
 	connect(main, &OBSBasic::RecordingUnpaused, this, &OBSBasicControls::RecordingUnpaused);
 	connect(main, &OBSBasic::RecordingStopping, this, &OBSBasicControls::RecordingStopping);
 	connect(main, &OBSBasic::RecordingStopped, this, &OBSBasicControls::RecordingStopped);
+
+	connect(main, &OBSBasic::VerticalRecordingStarted, this, &OBSBasicControls::VerticalRecordingStarted);
+	connect(main, &OBSBasic::VerticalRecordingStopping, this, &OBSBasicControls::VerticalRecordingStopping);
+	connect(main, &OBSBasic::VerticalRecordingStopped, this, &OBSBasicControls::VerticalRecordingStopped);
 
 	connect(main, &OBSBasic::ReplayBufStarted, this, &OBSBasicControls::ReplayBufferStarted);
 	connect(main, &OBSBasic::ReplayBufStopping, this, &OBSBasicControls::ReplayBufferStopping);
@@ -221,6 +228,23 @@ void OBSBasicControls::RecordingStopped()
 	ui->recordButton->setText(QTStr("Basic.Main.StartRecording"));
 
 	ui->pauseRecordButton->setVisible(false);
+}
+
+void OBSBasicControls::VerticalRecordingStarted()
+{
+	setClasses(ui->verticalRecordButton, "state-active");
+	ui->verticalRecordButton->setText(QTStr("Basic.Vertical.StopRecording"));
+}
+
+void OBSBasicControls::VerticalRecordingStopping()
+{
+	ui->verticalRecordButton->setText(QTStr("Basic.Vertical.StoppingRecording"));
+}
+
+void OBSBasicControls::VerticalRecordingStopped()
+{
+	setClasses(ui->verticalRecordButton, "");
+	ui->verticalRecordButton->setText(QTStr("Basic.Vertical.StartRecording"));
 }
 
 void OBSBasicControls::ReplayBufferStarted()

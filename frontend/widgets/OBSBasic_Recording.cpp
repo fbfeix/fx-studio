@@ -19,6 +19,7 @@
 
 #include "OBSBasic.hpp"
 
+#include <docks/RecordingsDock.hpp>
 #include <components/UIValidation.hpp>
 #include <dialogs/OBSRemux.hpp>
 
@@ -159,7 +160,9 @@ void OBSBasic::StopRecording()
 	if (outputHandler->RecordingActive()) {
 		outputHandler->StopRecording(force);
 	}
-	verticalRecording.Stop(force);
+	if (verticalRecordSession.OnMainStopped() == OBS::Vertical::RecordingSession::Command::Stop) {
+		verticalRecording.Stop(force);
+	}
 
 	OnDeactivate();
 }
@@ -184,28 +187,96 @@ void OBSBasic::RecordingStart()
 
 	blog(LOG_INFO, RECORDING_START);
 
-	StartVerticalRecording();
+	if (verticalRecordSession.OnMainStarted() == OBS::Vertical::RecordingSession::Command::Start) {
+		StartVerticalRecording();
+	}
 }
 
-void OBSBasic::StartVerticalRecording()
+bool OBSBasic::StartVerticalRecording()
 {
-	if (!verticalCanvas.Config().record) {
-		return;
+	if (!outputHandler || !outputHandler->fileOutput || disableOutputsRef || verticalRecording.Active()) {
+		return verticalRecording.Active();
+	}
+	if (!OutputPathValid()) {
+		OutputPathInvalidMessage();
+		return false;
+	}
+	if (!IsFFmpegOutputToURL() && LowDiskSpace()) {
+		DiskSpaceMessage();
+		return false;
+	}
+
+	const bool mainActive = outputHandler->RecordingActive();
+	std::string savedPath;
+	if (!mainActive) {
+		savedPath = outputHandler->lastRecordingPath;
+		if (!outputHandler->PrepareRecording()) {
+			ui->statusbar->showMessage(QTStr("Basic.Vertical.RecordFailed"), 10000);
+			return false;
+		}
 	}
 
 	OBSCanvas canvas = verticalCanvas.GetCanvas();
-	if (!verticalRecording.Start(outputHandler->fileOutput, canvas)) {
+	const bool started = verticalRecording.Start(outputHandler->fileOutput, canvas);
+	if (!mainActive) {
+		outputHandler->lastRecordingPath = std::move(savedPath);
+	}
+	if (!started) {
 		ui->statusbar->showMessage(QTStr("Basic.Vertical.RecordFailed"), 10000);
+		return false;
+	}
+	return true;
+}
+
+void OBSBasic::VerticalRecordActionTriggered()
+{
+	using Command = OBS::Vertical::RecordingSession::Command;
+	switch (verticalRecordSession.OnButton()) {
+	case Command::Start:
+		if (!StartVerticalRecording()) {
+			verticalRecordSession.OnEnded();
+			return;
+		}
+		emit VerticalRecordingStarted();
+		break;
+	case Command::Stop:
+		emit VerticalRecordingStopping();
+		verticalRecording.Stop(false);
+		break;
+	case Command::None:
+		break;
+	}
+}
+
+void OBSBasic::VerticalRecordingStop(int code)
+{
+	RefreshRecordingsDock();
+	if (verticalRecording.Active()) {
 		return;
 	}
-	if (os_atomic_load_bool(&recording_paused)) {
-		verticalRecording.SetPaused(true);
+
+	verticalRecordSession.OnEnded();
+	emit VerticalRecordingStopped();
+
+	if (code == OBS_OUTPUT_SUCCESS) {
+		const std::string &path = verticalRecording.LastPath();
+		if (!path.empty()) {
+			ShowStatusBarMessage(QTStr("Basic.StatusBar.RecordingSavedTo").arg(QT_UTF8(path.c_str())));
+		}
+	} else {
+		ui->statusbar->showMessage(QTStr("Basic.Vertical.RecordStoppedError"), 10000);
+	}
+}
+
+void OBSBasic::RefreshRecordingsDock()
+{
+	if (auto *view = recordingsDock ? qobject_cast<RecordingsDock *>(recordingsDock->widget()) : nullptr) {
+		view->Refresh();
 	}
 }
 
 void OBSBasic::RecordingStop(int code, QString last_error)
 {
-	verticalRecording.Stop(code != OBS_OUTPUT_SUCCESS);
 	ui->statusbar->RecordingStopped();
 	emit RecordingStopped();
 
@@ -321,7 +392,6 @@ void OBSBasic::PauseRecording()
 
 	if (obs_output_pause(output, true)) {
 		os_atomic_set_bool(&recording_paused, true);
-		verticalRecording.SetPaused(true);
 
 		emit RecordingPaused();
 
@@ -357,7 +427,6 @@ void OBSBasic::UnpauseRecording()
 
 	if (obs_output_pause(output, false)) {
 		os_atomic_set_bool(&recording_paused, false);
-		verticalRecording.SetPaused(false);
 
 		emit RecordingUnpaused();
 
