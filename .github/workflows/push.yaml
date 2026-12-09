@@ -149,7 +149,10 @@ jobs:
 
   create-release:
     name: Create Release 🛫
-    if: github.ref_type == 'tag'
+    if: >-
+      github.ref_type == 'tag' && !cancelled() &&
+      needs.build-project.result == 'success' &&
+      (needs.sign-windows-build.result == 'success' || needs.sign-windows-build.result == 'skipped')
     runs-on: ubuntu-26.04
     needs: [build-project, sign-windows-build]
     defaults:
@@ -204,30 +207,39 @@ jobs:
           windows_arm64_debug_name="obs-studio-windows-arm64-${{ steps.check.outputs.version }}-pdbs"
 
           echo '::group::Renaming Artifacts'
-          mv -v "${macos_arm64_artifact_name}/"obs-studio-*-macos-apple.dmg \
-            "${root_dir}"/OBS-Studio-${{ steps.check.outputs.version }}-macOS-Apple.dmg
-          mv -v "${macos_arm64_dsym_artifact_name}/"obs-studio-*-macos-apple-dSYMs.tar.xz \
-            "${root_dir}"/OBS-Studio-${{ steps.check.outputs.version }}-macOS-Apple-dSYMs.tar.xz
-          mv -v "${macos_intel_artifact_name}/"obs-studio-*-macos-intel.dmg \
-            "${root_dir}"/OBS-Studio-${{ steps.check.outputs.version }}-macOS-Intel.dmg
-          mv -v "${macos_intel_dsym_artifact_name}/"obs-studio-*-macos-intel-dSYMs.tar.xz \
-            "${root_dir}"/OBS-Studio-${{ steps.check.outputs.version }}-macOS-Intel-dSYMs.tar.xz
-          mv -v "${ubuntu_2604_x86_64_artifact_name}/"obs-studio-*-x86_64-ubuntu-gnu.deb \
-            "${root_dir}"/OBS-Studio-${{ steps.check.outputs.version }}-Ubuntu-26.04-x86_64.deb
-          mv -v "${ubuntu_2604_x86_64_debug_name}/"obs-studio-*-x86_64-ubuntu-gnu-dbgsym.ddeb \
-            "${root_dir}"/OBS-Studio-${{ steps.check.outputs.version }}-Ubuntu-26.04-x86_64-dbsym.ddeb
-          mv -v "${ubuntu_2604_sources_name}/"obs-studio-*-sources.tar.gz \
-            "${root_dir}"/OBS-Studio-${{ steps.check.outputs.version }}-Sources.tar.gz
-          mv -v "${windows_x64_artifact_name}/"OBS-Studio-*.zip \
-            "${root_dir}"/OBS-Studio-${{ steps.check.outputs.version }}-Windows-x64.zip
-          mv -v "${windows_x64_installer_name}/"OBS-Studio-*.exe \
-            "${root_dir}"/OBS-Studio-${{ steps.check.outputs.version }}-Windows-x64-Installer.exe
-          mv -v "${windows_x64_debug_name}/"OBS-Studio-*-pdbs.zip \
-            "${root_dir}"/OBS-Studio-${{ steps.check.outputs.version }}-Windows-x64-PDBs.zip
-          mv -v "${windows_arm64_artifact_name}/"OBS-Studio-*.zip \
-            "${root_dir}"/OBS-Studio-${{ steps.check.outputs.version }}-Windows-arm64.zip
-          mv -v "${windows_arm64_debug_name}/"OBS-Studio-*-pdbs.zip \
-            "${root_dir}"/OBS-Studio-${{ steps.check.outputs.version }}-Windows-arm64-PDBs.zip
+          shopt -s nullglob
+          move_first() {
+            local pattern="$1"
+            local dest="$2"
+            local matches=( ${pattern} )
+            if (( ${#matches[@]} > 0 )); then
+              mv -v "${matches[0]}" "${dest}"
+            fi
+          }
+          move_first "${macos_arm64_artifact_name}/obs-studio-*-macos-apple.dmg" \
+            "${root_dir}/OBS-Studio-${{ steps.check.outputs.version }}-macOS-Apple.dmg"
+          move_first "${macos_arm64_dsym_artifact_name}/obs-studio-*-macos-apple-dSYMs.tar.xz" \
+            "${root_dir}/OBS-Studio-${{ steps.check.outputs.version }}-macOS-Apple-dSYMs.tar.xz"
+          move_first "${macos_intel_artifact_name}/obs-studio-*-macos-intel.dmg" \
+            "${root_dir}/OBS-Studio-${{ steps.check.outputs.version }}-macOS-Intel.dmg"
+          move_first "${macos_intel_dsym_artifact_name}/obs-studio-*-macos-intel-dSYMs.tar.xz" \
+            "${root_dir}/OBS-Studio-${{ steps.check.outputs.version }}-macOS-Intel-dSYMs.tar.xz"
+          move_first "${ubuntu_2604_x86_64_artifact_name}/obs-studio-*-x86_64-ubuntu-gnu.deb" \
+            "${root_dir}/OBS-Studio-${{ steps.check.outputs.version }}-Ubuntu-26.04-x86_64.deb"
+          move_first "${ubuntu_2604_x86_64_debug_name}/obs-studio-*-x86_64-ubuntu-gnu-dbgsym.ddeb" \
+            "${root_dir}/OBS-Studio-${{ steps.check.outputs.version }}-Ubuntu-26.04-x86_64-dbsym.ddeb"
+          move_first "${ubuntu_2604_sources_name}/obs-studio-*-sources.tar.gz" \
+            "${root_dir}/OBS-Studio-${{ steps.check.outputs.version }}-Sources.tar.gz"
+          move_first "${windows_x64_artifact_name}/OBS-Studio-*.zip" \
+            "${root_dir}/OBS-Studio-${{ steps.check.outputs.version }}-Windows-x64.zip"
+          move_first "${windows_x64_installer_name}/OBS-Studio-*.exe" \
+            "${root_dir}/OBS-Studio-${{ steps.check.outputs.version }}-Windows-x64-Installer.exe"
+          move_first "${windows_x64_debug_name}/OBS-Studio-*-pdbs.zip" \
+            "${root_dir}/OBS-Studio-${{ steps.check.outputs.version }}-Windows-x64-PDBs.zip"
+          move_first "${windows_arm64_artifact_name}/OBS-Studio-*.zip" \
+            "${root_dir}/OBS-Studio-${{ steps.check.outputs.version }}-Windows-arm64.zip"
+          move_first "${windows_arm64_debug_name}/OBS-Studio-*-pdbs.zip" \
+            "${root_dir}/OBS-Studio-${{ steps.check.outputs.version }}-Windows-arm64-PDBs.zip"
           echo '::endgroup::'
 
       - name: Generate Checksums 🪪
@@ -247,6 +259,7 @@ jobs:
         id: create_release
         uses: softprops/action-gh-release@718ea10b132b3b2eba29c1007bb80653f286566b # v3.0.1
         with:
+          fail_on_unmatched_files: false
           draft: true
           prerelease: ${{ fromJSON(steps.check.outputs.prerelease) }}
           tag_name: ${{ steps.check.outputs.version }}

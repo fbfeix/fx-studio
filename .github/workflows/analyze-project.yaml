@@ -41,6 +41,7 @@ jobs:
 
   macos:
     name: macOS 🍏 (clang-analyze)
+    if: github.repository_owner == 'obsproject'
     runs-on: macos-26
     defaults:
       run:

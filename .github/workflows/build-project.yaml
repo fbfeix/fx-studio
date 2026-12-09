@@ -59,6 +59,7 @@ jobs:
 
   macos-build:
     name: macOS 🍏
+    if: github.repository_owner == 'obsproject'
     runs-on: macos-26
     needs: check-event
     strategy:
@@ -254,6 +255,7 @@ jobs:
 
   flatpak-build:
     name: Flatpak 📦
+    if: github.repository_owner == 'obsproject'
     runs-on: ubuntu-26.04
     needs: check-event
     defaults:
@@ -382,6 +384,7 @@ jobs:
 
   windows-build:
     name: Windows 🪟
+    if: github.repository_owner == 'obsproject'
     strategy:
       matrix:
         architecture: [x64, arm64]
