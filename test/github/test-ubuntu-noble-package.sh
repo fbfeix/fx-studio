@@ -154,4 +154,20 @@ grep -q 'qplatformnativeinterface.h' "${qtcmake}"
 grep -q 'VERSION_LESS 6.5' "${qtcmake}"
 grep -q 'target_include_directories' "${qtcmake}"
 
+# The Flatpak export is earlier in XDG_DATA_DIRS and owns com.obsproject.Studio.
+# A shared desktop id makes the dock show the upstream icon.
+brand_desktop="${root}/frontend/cmake/linux/com.obsproject.Studio.desktop"
+grep -q '^Name=FX Studio$' "${brand_desktop}"
+grep -q '^Icon=fx-studio$' "${brand_desktop}"
+grep -q '^StartupWMClass=fx-studio$' "${brand_desktop}"
+grep -q 'setDesktopFileName("fx-studio")' "${root}/frontend/OBSApp.cpp"
+grep -q 'fromTheme("fx-studio"' "${root}/frontend/OBSApp.cpp"
+grep -q 'fx-studio.desktop' "${root}/frontend/cmake/os-linux.cmake"
+grep -q 'RENAME fx-studio.png' "${root}/frontend/cmake/os-linux.cmake"
+if grep -q 'RENAME com.obsproject.Studio' "${root}/frontend/cmake/os-linux.cmake"; then
+  echo 'icon name still collides with the Flatpak' >&2
+  exit 1
+fi
+grep -q 'FX Studio' "${root}/frontend/widgets/OBSBasic.cpp"
+
 echo 'ubuntu noble package ok'
