@@ -108,6 +108,11 @@ patch="${root}/build-aux/patches/obs-websocket-qt64.patch"
 grep -q 'QT_VERSION_CHECK(6, 7, 0)' "${patch}"
 grep -q 'stateChanged' "${patch}"
 grep -q 'obs-websocket-qt64.patch' "${root}/.github/scripts/utils.zsh/setup_ubuntu"
+# zsh rejects `if cmd && ! cmd { ... }`. Negation in these scripts uses then/fi.
+if grep -n '&& !' "${root}/.github/scripts/utils.zsh/setup_ubuntu"; then
+  echo 'zsh parse error: && ! before a brace body in setup_ubuntu' >&2
+  exit 1
+fi
 git -C "${root}/plugins/obs-websocket" apply --check "${patch}"
 grep -q 'QCheckBox::toggled' "${root}/frontend/dialogs/OBSYoutubeActions.cpp"
 
