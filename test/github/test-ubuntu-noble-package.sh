@@ -4,7 +4,7 @@ set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
 
-grep -q 'os: \[ubuntu-24.04\]' "${root}/.github/workflows/build-project.yaml"
+grep -q 'os: \[ubuntu-24.04, ubuntu-26.04\]' "${root}/.github/workflows/build-project.yaml"
 grep -q 'set(CPACK_DEBIAN_PACKAGE_EPOCH 1)' "${root}/cmake/linux/cpackconfig.cmake"
 
 work=$(mktemp -d)
