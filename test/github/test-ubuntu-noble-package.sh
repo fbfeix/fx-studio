@@ -160,6 +160,17 @@ brand_desktop="${root}/frontend/cmake/linux/com.obsproject.Studio.desktop"
 grep -q '^Name=FX Studio$' "${brand_desktop}"
 grep -q '^Icon=fx-studio$' "${brand_desktop}"
 grep -q '^StartupWMClass=fx-studio$' "${brand_desktop}"
+grep -q '^Exec=fx-studio$' "${brand_desktop}"
+if grep -q '^Exec=obs$' "${brand_desktop}"; then
+  echo 'desktop file still launches the program as obs' >&2
+  exit 1
+fi
+if ! grep -q 'fx-studio' "${root}/frontend/CMakeLists.txt"; then
+  echo 'installed program is still named obs' >&2
+  exit 1
+fi
+grep -F -q 'OUTPUT_NAME "$<IF:$<PLATFORM_ID:Windows>,obs64,fx-studio>"' "${root}/frontend/CMakeLists.txt"
+grep -q 'CPACK_PACKAGE_EXECUTABLES "fx-studio"' "${root}/cmake/linux/cpackconfig.cmake"
 grep -q 'setDesktopFileName("fx-studio")' "${root}/frontend/OBSApp.cpp"
 grep -q 'fromTheme("fx-studio"' "${root}/frontend/OBSApp.cpp"
 grep -q 'fx-studio.desktop' "${root}/frontend/cmake/os-linux.cmake"
