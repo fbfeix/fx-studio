@@ -57,10 +57,9 @@ jobs:
           done
           echo "commitHash=${GITHUB_SHA:0:9}" >> $GITHUB_OUTPUT
 
-  # macOS, Windows and Flatpak run only for the upstream repository.
+  # Windows and Flatpak run only for the upstream repository.
   macos-build:
     name: macOS 🍏
-    if: github.repository_owner == 'obsproject'
     runs-on: macos-26
     needs: check-event
     strategy:
@@ -75,6 +74,7 @@ jobs:
         with:
           submodules: recursive
           fetch-depth: 0
+          fetch-tags: true
 
       - name: Set Up Environment 🔧
         id: setup
