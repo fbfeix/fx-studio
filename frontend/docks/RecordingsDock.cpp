@@ -40,9 +40,8 @@ QToolButton *MakeOpenButton(const QString &label, const QString &path, uint64_t 
 	}
 	button->setText(label + QStringLiteral(" · ") + FormatBytes(bytes));
 	button->setToolTip(path);
-	QObject::connect(button, &QToolButton::clicked, button, [path]() {
-		QDesktopServices::openUrl(QUrl::fromLocalFile(path));
-	});
+	QObject::connect(button, &QToolButton::clicked, button,
+			 [path]() { QDesktopServices::openUrl(QUrl::fromLocalFile(path)); });
 	return button;
 }
 } // namespace
@@ -106,10 +105,10 @@ void RecordingsDock::Refresh()
 		rowLayout->addWidget(name);
 		rowLayout->addStretch();
 		rowLayout->addWidget(MakeOpenButton(QTStr("Basic.Recordings.Normal"),
-						     QString::fromStdString(take.normalPath), take.normalBytes, row));
+						    QString::fromStdString(take.normalPath), take.normalBytes, row));
 		rowLayout->addWidget(MakeOpenButton(QTStr("Basic.Recordings.Vertical"),
-						     QString::fromStdString(take.verticalPath), take.verticalBytes,
-						     row));
+						    QString::fromStdString(take.verticalPath), take.verticalBytes,
+						    row));
 		list->setItemWidget(item, row);
 	}
 }

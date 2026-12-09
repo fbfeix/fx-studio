@@ -264,7 +264,8 @@ OBSBasic::OBSBasic(QWidget *parent) : OBSMainWindow(parent), undo_s(ui), ui(new 
 			return;
 		}
 		QMetaObject::invokeMethod(
-			self, [self, code]() {
+			self,
+			[self, code]() {
 				if (self) {
 					self->VerticalRecordingStop(code);
 				}

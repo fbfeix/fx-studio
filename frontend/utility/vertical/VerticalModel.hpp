@@ -146,10 +146,7 @@ public:
 	void OnEnded() noexcept;
 
 	/* True from the click that starts it until the file has closed. */
-	[[nodiscard]] bool Active() const noexcept
-	{
-		return state == State::Active || state == State::Stopping;
-	}
+	[[nodiscard]] bool Active() const noexcept { return state == State::Active || state == State::Stopping; }
 
 private:
 	enum class State { Idle, Active, Stopping };
