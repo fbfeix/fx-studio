@@ -48,7 +48,14 @@ if(OBS_BUNDLE_DEPS_DIR)
   if(NOT _obs_bundled_deps OR _obs_bundled_deps STREQUAL "${OBS_BUNDLE_DEPS_DIR}/lib/lib*.so*")
     message(FATAL_ERROR "OBS_BUNDLE_DEPS_DIR is set but ${OBS_BUNDLE_DEPS_DIR}/lib has no shared libraries")
   endif()
-  install(FILES ${_obs_bundled_deps} DESTINATION "${CMAKE_INSTALL_LIBDIR}" FOLLOW_SYMLINK_CHAIN)
+  # install(FILES) has no FOLLOW_SYMLINK_CHAIN. file(INSTALL) keeps the
+  # soname links and applies DESTDIR itself.
+  string(REPLACE ";" "\" \"" _obs_bundled_deps_quoted "${_obs_bundled_deps}")
+  set(
+    _obs_bundle_install_code
+    "file(INSTALL \"${_obs_bundled_deps_quoted}\" DESTINATION \"\${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}\" FOLLOW_SYMLINK_CHAIN)"
+  )
+  install(CODE "${_obs_bundle_install_code}" COMPONENT Runtime)
   # Modules are installed two directories below the libraries.
   set(OBS_EXECUTABLE_RPATH "\$ORIGIN:\$ORIGIN/..:\$ORIGIN/../..:\$ORIGIN/../../..:\$ORIGIN/../${CMAKE_INSTALL_LIBDIR}")
   set(OBS_LIBRARY_RPATH "\$ORIGIN:\$ORIGIN/..:\$ORIGIN/../..")

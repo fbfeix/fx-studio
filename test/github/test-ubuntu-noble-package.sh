@@ -76,6 +76,15 @@ grep -Fq -- '-DCMAKE_PREFIX_PATH:PATH="${cmake_prefix}"' "${build}"
 defaults="${root}/cmake/linux/defaults.cmake"
 grep -q 'OBS_BUNDLE_DEPS_DIR' "${defaults}"
 grep -q 'FOLLOW_SYMLINK_CHAIN' "${defaults}"
+grep -q 'file(INSTALL' "${defaults}"
+if grep -q 'DESTDIR' "${defaults}"; then
+  echo 'file(INSTALL) already applies DESTDIR; a second prefix misplaces the libraries' >&2
+  exit 1
+fi
+if grep -q 'install(FILES [^)]*FOLLOW_SYMLINK_CHAIN' "${defaults}"; then
+  echo 'install(FILES) does not accept FOLLOW_SYMLINK_CHAIN on CMake 3.28' >&2
+  exit 1
+fi
 grep -Fq '\$ORIGIN/../${CMAKE_INSTALL_LIBDIR}' "${defaults}"
 
 cpack="${root}/cmake/linux/cpackconfig.cmake"
