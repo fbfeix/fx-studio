@@ -31,6 +31,9 @@
 #if !defined(_WIN32) && !defined(__APPLE__)
 #include <obs-nix-platform.h>
 #endif
+#if defined(ENABLE_WAYLAND) && QT_VERSION < QT_VERSION_CHECK(6, 5, 0)
+#include <qpa/qplatformnativeinterface.h>
+#endif
 #include <qt-wrappers.hpp>
 
 #include <QCheckBox>
@@ -1295,9 +1298,13 @@ bool OBSApp::OBSInit()
 
 #ifdef ENABLE_WAYLAND
 	if (QApplication::platformName().contains("wayland")) {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
 		auto native = qGuiApp->nativeInterface<QNativeInterface::QWaylandApplication>();
-
 		obs_set_nix_platform_display(native->display());
+#else
+		QPlatformNativeInterface *native = QGuiApplication::platformNativeInterface();
+		obs_set_nix_platform_display(native->nativeResourceForIntegration("display"));
+#endif
 
 		obs_set_nix_platform(OBS_NIX_PLATFORM_WAYLAND);
 		setAttribute(Qt::AA_DontCreateNativeWidgetSiblings);

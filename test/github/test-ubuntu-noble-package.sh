@@ -125,4 +125,23 @@ fi
 grep -q 'QString::fromUtf8' "${legacy_row}"
 grep -q 'kLegacyPluginInfoLink.data()' "${legacy_row}"
 
+# QNativeInterface::QWaylandApplication arrived in Qt 6.5. Qt 6.4 still
+# publishes the same Wayland display through QPlatformNativeInterface.
+app="${root}/frontend/OBSApp.cpp"
+if ! awk '
+  /QT_VERSION_CHECK\(6, 5, 0\)/ { guard = 1 }
+  /#else/ { guard = 0 }
+  /QNativeInterface::QWaylandApplication/ {
+    if (!guard) { found_bad = 1 }
+    seen = 1
+  }
+  /#endif/ { guard = 0 }
+  END { exit (seen && !found_bad) ? 0 : 1 }
+' "${app}"; then
+  echo 'Qt 6.4: QWaylandApplication needs a Qt 6.5 guard' >&2
+  exit 1
+fi
+grep -q 'nativeResourceForIntegration("display")' "${app}"
+grep -q 'qplatformnativeinterface.h' "${app}"
+
 echo 'ubuntu noble package ok'
