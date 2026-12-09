@@ -142,6 +142,11 @@ if ! awk '
   exit 1
 fi
 grep -q 'nativeResourceForIntegration("display")' "${app}"
-grep -q 'qplatformnativeinterface.h' "${app}"
+grep -q 'QtGui/qpa/qplatformnativeinterface.h' "${app}"
+# The QPA header ships in the versioned private include tree. Qt::GuiPrivate
+# puts that tree on the include path. Qt 6.5 and newer keep the public API.
+qtcmake="${root}/frontend/cmake/ui-qt.cmake"
+grep -q 'GuiPrivate' "${qtcmake}"
+grep -q 'VERSION_LESS 6.5' "${qtcmake}"
 
 echo 'ubuntu noble package ok'

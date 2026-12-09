@@ -32,7 +32,7 @@
 #include <obs-nix-platform.h>
 #endif
 #if defined(ENABLE_WAYLAND) && QT_VERSION < QT_VERSION_CHECK(6, 5, 0)
-#include <qpa/qplatformnativeinterface.h>
+#include <QtGui/qpa/qplatformnativeinterface.h>
 #endif
 #include <qt-wrappers.hpp>
 
