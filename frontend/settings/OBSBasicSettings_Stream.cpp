@@ -1140,7 +1140,12 @@ void OBSBasicSettings::DisplayEnforceWarning(bool checked)
 #undef ENFORCE_WARNING
 
 	if (button == QMessageBox::No) {
-		QMetaObject::invokeMethod(ui->ignoreRecommended, &QCheckBox::setChecked, Qt::QueuedConnection, false);
+		QMetaObject::invokeMethod(
+			ui->ignoreRecommended,
+			[obs_invoke_object = ui->ignoreRecommended, obs_invoke_arg0 = false]() {
+				obs_invoke_object->setChecked(obs_invoke_arg0);
+			},
+			Qt::QueuedConnection);
 		return;
 	}
 
@@ -1316,11 +1321,19 @@ bool OBSBasicSettings::UpdateResFPSLimits()
 
 		if (button == QMessageBox::No) {
 			if (idx != lastServiceIdx) {
-				QMetaObject::invokeMethod(ui->service, &QComboBox::setCurrentIndex,
-							  Qt::QueuedConnection, lastServiceIdx);
+				QMetaObject::invokeMethod(
+					ui->service,
+					[obs_invoke_object = ui->service, obs_invoke_arg0 = lastServiceIdx]() {
+						obs_invoke_object->setCurrentIndex(obs_invoke_arg0);
+					},
+					Qt::QueuedConnection);
 			} else {
-				QMetaObject::invokeMethod(ui->ignoreRecommended, &QCheckBox::setChecked,
-							  Qt::QueuedConnection, true);
+				QMetaObject::invokeMethod(
+					ui->ignoreRecommended,
+					[obs_invoke_object = ui->ignoreRecommended, obs_invoke_arg0 = true]() {
+						obs_invoke_object->setChecked(obs_invoke_arg0);
+					},
+					Qt::QueuedConnection);
 			}
 			return false;
 		}
@@ -1635,11 +1648,19 @@ bool OBSBasicSettings::ServiceSupportsCodecCheck()
 
 	if (button == QMessageBox::No) {
 		if (lastServiceIdx == 0 && lastServiceIdx == ui->service->currentIndex()) {
-			QMetaObject::invokeMethod(ui->customServer, &QLineEdit::setText, Qt::QueuedConnection,
-						  lastCustomServer);
+			QMetaObject::invokeMethod(
+				ui->customServer,
+				[obs_invoke_object = ui->customServer, obs_invoke_arg0 = lastCustomServer]() {
+					obs_invoke_object->setText(obs_invoke_arg0);
+				},
+				Qt::QueuedConnection);
 		} else {
-			QMetaObject::invokeMethod(ui->service, &QComboBox::setCurrentIndex, Qt::QueuedConnection,
-						  lastServiceIdx);
+			QMetaObject::invokeMethod(
+				ui->service,
+				[obs_invoke_object = ui->service, obs_invoke_arg0 = lastServiceIdx]() {
+					obs_invoke_object->setCurrentIndex(obs_invoke_arg0);
+				},
+				Qt::QueuedConnection);
 		}
 		return false;
 	}

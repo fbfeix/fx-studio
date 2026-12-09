@@ -70,8 +70,12 @@ void OBSStudioAPI::obs_frontend_set_current_scene(obs_source_t *scene)
 		QMetaObject::invokeMethod(
 			main, [this, scene = OBSSource(scene)]() { main->TransitionToScene(scene); }, WaitConnection());
 	} else {
-		QMetaObject::invokeMethod(main, qOverload<OBSSource, bool>(&OBSBasic::SetCurrentScene),
-					  WaitConnection(), OBSSource(scene), false);
+		QMetaObject::invokeMethod(
+			main,
+			[obs_invoke_object = main, obs_invoke_arg0 = OBSSource(scene), obs_invoke_arg1 = false]() {
+				obs_invoke_object->SetCurrentScene(obs_invoke_arg0, obs_invoke_arg1);
+			},
+			WaitConnection());
 	}
 }
 
@@ -94,7 +98,9 @@ obs_source_t *OBSStudioAPI::obs_frontend_get_current_transition()
 
 void OBSStudioAPI::obs_frontend_set_current_transition(obs_source_t *transition)
 {
-	QMetaObject::invokeMethod(main, &OBSBasic::SetTransition, OBSSource(transition));
+	QMetaObject::invokeMethod(main, [obs_invoke_object = main, obs_invoke_arg0 = OBSSource(transition)]() {
+		obs_invoke_object->SetTransition(obs_invoke_arg0);
+	});
 }
 
 int OBSStudioAPI::obs_frontend_get_transition_duration()
@@ -104,7 +110,9 @@ int OBSStudioAPI::obs_frontend_get_transition_duration()
 
 void OBSStudioAPI::obs_frontend_set_transition_duration(int duration)
 {
-	QMetaObject::invokeMethod(main, &OBSBasic::SetTransitionDuration, duration);
+	QMetaObject::invokeMethod(main, [obs_invoke_object = main, obs_invoke_arg0 = duration]() {
+		obs_invoke_object->SetTransitionDuration(obs_invoke_arg0);
+	});
 }
 
 void OBSStudioAPI::obs_frontend_release_tbar()
@@ -114,7 +122,9 @@ void OBSStudioAPI::obs_frontend_release_tbar()
 
 void OBSStudioAPI::obs_frontend_set_tbar_position(int position)
 {
-	QMetaObject::invokeMethod(main, &OBSBasic::TBarChanged, position);
+	QMetaObject::invokeMethod(main, [obs_invoke_object = main, obs_invoke_arg0 = position]() {
+		obs_invoke_object->TBarChanged(obs_invoke_arg0);
+	});
 }
 
 int OBSStudioAPI::obs_frontend_get_tbar_position()
@@ -210,17 +220,23 @@ void OBSStudioAPI::obs_frontend_set_current_profile(const char *profile)
 
 void OBSStudioAPI::obs_frontend_create_profile(const char *name)
 {
-	QMetaObject::invokeMethod(main, &OBSBasic::CreateNewProfile, QString::fromUtf8(name));
+	QMetaObject::invokeMethod(main, [obs_invoke_object = main, obs_invoke_arg0 = QString::fromUtf8(name)]() {
+		obs_invoke_object->CreateNewProfile(obs_invoke_arg0);
+	});
 }
 
 void OBSStudioAPI::obs_frontend_duplicate_profile(const char *name)
 {
-	QMetaObject::invokeMethod(main, &OBSBasic::CreateDuplicateProfile, QString::fromUtf8(name));
+	QMetaObject::invokeMethod(main, [obs_invoke_object = main, obs_invoke_arg0 = QString::fromUtf8(name)]() {
+		obs_invoke_object->CreateDuplicateProfile(obs_invoke_arg0);
+	});
 }
 
 void OBSStudioAPI::obs_frontend_delete_profile(const char *profile)
 {
-	QMetaObject::invokeMethod(main, &OBSBasic::DeleteProfile, QString::fromUtf8(profile));
+	QMetaObject::invokeMethod(main, [obs_invoke_object = main, obs_invoke_arg0 = QString::fromUtf8(profile)]() {
+		obs_invoke_object->DeleteProfile(obs_invoke_arg0);
+	});
 }
 
 void OBSStudioAPI::obs_frontend_streaming_start()
@@ -578,19 +594,25 @@ obs_source_t *OBSStudioAPI::obs_frontend_get_current_preview_scene()
 void OBSStudioAPI::obs_frontend_set_current_preview_scene(obs_source_t *scene)
 {
 	if (main->IsPreviewProgramMode()) {
-		QMetaObject::invokeMethod(main, qOverload<OBSSource, bool>(&OBSBasic::SetCurrentScene),
-					  OBSSource(scene), false);
+		QMetaObject::invokeMethod(main, [obs_invoke_object = main, obs_invoke_arg0 = OBSSource(scene),
+						 obs_invoke_arg1 = false]() {
+			obs_invoke_object->SetCurrentScene(obs_invoke_arg0, obs_invoke_arg1);
+		});
 	}
 }
 
 void OBSStudioAPI::obs_frontend_take_screenshot()
 {
-	QMetaObject::invokeMethod(main, &OBSBasic::Screenshot, nullptr);
+	QMetaObject::invokeMethod(main, [obs_invoke_object = main, obs_invoke_arg0 = nullptr]() {
+		obs_invoke_object->Screenshot(obs_invoke_arg0);
+	});
 }
 
 void OBSStudioAPI::obs_frontend_take_source_screenshot(obs_source_t *source)
 {
-	QMetaObject::invokeMethod(main, &OBSBasic::Screenshot, OBSSource(source));
+	QMetaObject::invokeMethod(main, [obs_invoke_object = main, obs_invoke_arg0 = OBSSource(source)]() {
+		obs_invoke_object->Screenshot(obs_invoke_arg0);
+	});
 }
 
 obs_output_t *OBSStudioAPI::obs_frontend_get_virtualcam_output()
@@ -621,22 +643,30 @@ void OBSStudioAPI::obs_frontend_reset_video()
 
 void OBSStudioAPI::obs_frontend_open_source_properties(obs_source_t *source)
 {
-	QMetaObject::invokeMethod(main, &OBSBasic::OpenProperties, OBSSource(source));
+	QMetaObject::invokeMethod(main, [obs_invoke_object = main, obs_invoke_arg0 = OBSSource(source)]() {
+		obs_invoke_object->OpenProperties(obs_invoke_arg0);
+	});
 }
 
 void OBSStudioAPI::obs_frontend_open_source_filters(obs_source_t *source)
 {
-	QMetaObject::invokeMethod(main, &OBSBasic::OpenFilters, OBSSource(source));
+	QMetaObject::invokeMethod(main, [obs_invoke_object = main, obs_invoke_arg0 = OBSSource(source)]() {
+		obs_invoke_object->OpenFilters(obs_invoke_arg0);
+	});
 }
 
 void OBSStudioAPI::obs_frontend_open_source_interaction(obs_source_t *source)
 {
-	QMetaObject::invokeMethod(main, &OBSBasic::OpenInteraction, OBSSource(source));
+	QMetaObject::invokeMethod(main, [obs_invoke_object = main, obs_invoke_arg0 = OBSSource(source)]() {
+		obs_invoke_object->OpenInteraction(obs_invoke_arg0);
+	});
 }
 
 void OBSStudioAPI::obs_frontend_open_sceneitem_edit_transform(obs_sceneitem_t *item)
 {
-	QMetaObject::invokeMethod(main, &OBSBasic::OpenEditTransform, OBSSceneItem(item));
+	QMetaObject::invokeMethod(main, [obs_invoke_object = main, obs_invoke_arg0 = OBSSceneItem(item)]() {
+		obs_invoke_object->OpenEditTransform(obs_invoke_arg0);
+	});
 }
 
 char *OBSStudioAPI::obs_frontend_get_current_record_output_path()

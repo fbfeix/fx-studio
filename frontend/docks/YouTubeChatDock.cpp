@@ -23,8 +23,13 @@ void YoutubeChatDock::YoutubeCookieCheck()
 		if (loginStateChanged) {
 			OBSBasic *main = OBSBasic::Get();
 			if (main->GetYouTubeAppDock() != nullptr) {
-				QMetaObject::invokeMethod(main->GetYouTubeAppDock(), &YouTubeAppDock::SettingsUpdated,
-							  Qt::QueuedConnection, !currentlyLoggedIn);
+				QMetaObject::invokeMethod(
+					main->GetYouTubeAppDock(),
+					[obs_invoke_object = main->GetYouTubeAppDock(),
+					 obs_invoke_arg0 = !currentlyLoggedIn]() {
+						obs_invoke_object->SettingsUpdated(obs_invoke_arg0);
+					},
+					Qt::QueuedConnection);
 			}
 		}
 	};

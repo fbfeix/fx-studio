@@ -640,7 +640,10 @@ void OBSBasicFilters::OBSSourceFilterAdded(void *param, calldata_t *data)
 	OBSBasicFilters *window = static_cast<OBSBasicFilters *>(param);
 	OBSSource filter = (obs_source_t *)calldata_ptr(data, "filter");
 
-	QMetaObject::invokeMethod(window, &OBSBasicFilters::AddFilter, filter, true);
+	QMetaObject::invokeMethod(window,
+				  [obs_invoke_object = window, obs_invoke_arg0 = filter, obs_invoke_arg1 = true]() {
+					  obs_invoke_object->AddFilter(obs_invoke_arg0, obs_invoke_arg1);
+				  });
 }
 
 void OBSBasicFilters::OBSSourceFilterRemoved(void *param, calldata_t *data)
@@ -648,7 +651,9 @@ void OBSBasicFilters::OBSSourceFilterRemoved(void *param, calldata_t *data)
 	OBSBasicFilters *window = static_cast<OBSBasicFilters *>(param);
 	OBSSource filter = (obs_source_t *)calldata_ptr(data, "filter");
 
-	QMetaObject::invokeMethod(window, &OBSBasicFilters::RemoveFilter, filter);
+	QMetaObject::invokeMethod(window, [obs_invoke_object = window, obs_invoke_arg0 = filter]() {
+		obs_invoke_object->RemoveFilter(obs_invoke_arg0);
+	});
 }
 
 void OBSBasicFilters::OBSSourceReordered(void *param, calldata_t *)
@@ -666,7 +671,9 @@ void OBSBasicFilters::SourceRenamed(void *param, calldata_t *data)
 	const char *name = calldata_string(data, "new_name");
 	QString title = QTStr("Basic.Filters.Title").arg(QT_UTF8(name));
 
-	QMetaObject::invokeMethod(static_cast<OBSBasicFilters *>(param), &OBSBasicFilters::setWindowTitle, title);
+	QMetaObject::invokeMethod(static_cast<OBSBasicFilters *>(param),
+				  [obs_invoke_object = static_cast<OBSBasicFilters *>(param),
+				   obs_invoke_arg0 = title]() { obs_invoke_object->setWindowTitle(obs_invoke_arg0); });
 }
 
 void OBSBasicFilters::DrawPreview(void *data, uint32_t cx, uint32_t cy)

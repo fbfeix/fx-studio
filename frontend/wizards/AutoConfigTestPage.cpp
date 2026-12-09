@@ -103,7 +103,9 @@ void AutoConfigTestPage::TestBandwidthThread()
 	TestMode testMode;
 	testMode.SetVideo(128, 128, 60, 1);
 
-	QMetaObject::invokeMethod(this, &AutoConfigTestPage::Progress, 0);
+	QMetaObject::invokeMethod(this, [obs_invoke_object = this, obs_invoke_arg0 = 0]() {
+		obs_invoke_object->Progress(obs_invoke_arg0);
+	});
 
 	/*
 	 * create encoders
@@ -111,7 +113,9 @@ void AutoConfigTestPage::TestBandwidthThread()
 	 * test for 10 seconds
 	 */
 
-	QMetaObject::invokeMethod(this, &AutoConfigTestPage::UpdateMessage, QStringLiteral(""));
+	QMetaObject::invokeMethod(this, [obs_invoke_object = this, obs_invoke_arg0 = QStringLiteral("")]() {
+		obs_invoke_object->UpdateMessage(obs_invoke_arg0);
+	});
 
 	/* -----------------------------------*/
 	/* create obs objects                 */
@@ -247,7 +251,10 @@ void AutoConfigTestPage::TestBandwidthThread()
 
 		/* If none, fail */
 		if (!output_type) {
-			QMetaObject::invokeMethod(this, &AutoConfigTestPage::Failure, QTStr(TEST_BW_NO_OUTPUT));
+			QMetaObject::invokeMethod(this, [obs_invoke_object = this,
+							 obs_invoke_arg0 = QTStr(TEST_BW_NO_OUTPUT)]() {
+				obs_invoke_object->Failure(obs_invoke_arg0);
+			});
 			return;
 		}
 	}
@@ -322,9 +329,14 @@ void AutoConfigTestPage::TestBandwidthThread()
 		stopped = false;
 
 		int per = int((i + 1) * 100 / servers.size());
-		QMetaObject::invokeMethod(this, &AutoConfigTestPage::Progress, per);
-		QMetaObject::invokeMethod(this, &AutoConfigTestPage::UpdateMessage,
-					  QTStr(TEST_BW_CONNECTING).arg(server.name.c_str()));
+		QMetaObject::invokeMethod(this, [obs_invoke_object = this, obs_invoke_arg0 = per]() {
+			obs_invoke_object->Progress(obs_invoke_arg0);
+		});
+		QMetaObject::invokeMethod(this,
+					  [obs_invoke_object = this,
+					   obs_invoke_arg0 = QTStr(TEST_BW_CONNECTING).arg(server.name.c_str())]() {
+						  obs_invoke_object->UpdateMessage(obs_invoke_arg0);
+					  });
 
 		obs_data_set_string(service_settings, "server", server.address.c_str());
 		obs_service_update(service, service_settings);
@@ -351,8 +363,10 @@ void AutoConfigTestPage::TestBandwidthThread()
 			continue;
 		}
 
-		QMetaObject::invokeMethod(this, &AutoConfigTestPage::UpdateMessage,
-					  QTStr(TEST_BW_SERVER).arg(server.name.c_str()));
+		QMetaObject::invokeMethod(this, [obs_invoke_object = this,
+						 obs_invoke_arg0 = QTStr(TEST_BW_SERVER).arg(server.name.c_str())]() {
+			obs_invoke_object->UpdateMessage(obs_invoke_arg0);
+		});
 
 		/* ignore first 2.5 seconds due to possible buffering skewing
 		 * the result */
@@ -401,7 +415,10 @@ void AutoConfigTestPage::TestBandwidthThread()
 	}
 
 	if (!success) {
-		QMetaObject::invokeMethod(this, &AutoConfigTestPage::Failure, QTStr(TEST_BW_CONNECT_FAIL));
+		QMetaObject::invokeMethod(this,
+					  [obs_invoke_object = this, obs_invoke_arg0 = QTStr(TEST_BW_CONNECT_FAIL)]() {
+						  obs_invoke_object->Failure(obs_invoke_arg0);
+					  });
 		return;
 	}
 
@@ -485,7 +502,9 @@ static void CalcBaseRes(int &baseCX, int &baseCY)
 bool AutoConfigTestPage::TestSoftwareEncoding()
 {
 	TestMode testMode;
-	QMetaObject::invokeMethod(this, &AutoConfigTestPage::UpdateMessage, QStringLiteral(""));
+	QMetaObject::invokeMethod(this, [obs_invoke_object = this, obs_invoke_arg0 = QStringLiteral("")]() {
+		obs_invoke_object->UpdateMessage(obs_invoke_arg0);
+	});
 
 	/* -----------------------------------*/
 	/* create obs objects                 */
@@ -583,7 +602,9 @@ bool AutoConfigTestPage::TestSoftwareEncoding()
 
 	auto testRes = [&](int cy, int fps_num, int fps_den, bool force) {
 		int per = ++i * 100 / count;
-		QMetaObject::invokeMethod(this, &AutoConfigTestPage::Progress, per);
+		QMetaObject::invokeMethod(this, [obs_invoke_object = this, obs_invoke_arg0 = per]() {
+			obs_invoke_object->Progress(obs_invoke_arg0);
+		});
 
 		if (cy > baseCY) {
 			return true;
@@ -628,8 +649,10 @@ bool AutoConfigTestPage::TestSoftwareEncoding()
 
 		QString fpsStr = (fps_den > 1) ? QString::number(fps, 'f', 2) : QString::number(fps, 'g', 2);
 
-		QMetaObject::invokeMethod(this, &AutoConfigTestPage::UpdateMessage,
-					  QTStr(TEST_RES_VAL).arg(cxStr, cyStr, fpsStr));
+		QMetaObject::invokeMethod(this, [obs_invoke_object = this,
+						 obs_invoke_arg0 = QTStr(TEST_RES_VAL).arg(cxStr, cyStr, fpsStr)]() {
+			obs_invoke_object->UpdateMessage(obs_invoke_arg0);
+		});
 
 		unique_lock<mutex> ul(m);
 		if (cancel) {
@@ -637,7 +660,10 @@ bool AutoConfigTestPage::TestSoftwareEncoding()
 		}
 
 		if (!obs_output_start(output)) {
-			QMetaObject::invokeMethod(this, &AutoConfigTestPage::Failure, QTStr(TEST_RES_FAIL));
+			QMetaObject::invokeMethod(this,
+						  [obs_invoke_object = this, obs_invoke_arg0 = QTStr(TEST_RES_FAIL)]() {
+							  obs_invoke_object->Failure(obs_invoke_arg0);
+						  });
 			return false;
 		}
 

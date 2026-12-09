@@ -61,7 +61,12 @@ void OBSBasic::ShowReplayBufferPauseWarning()
 
 	bool warned = config_get_bool(App()->GetUserConfig(), "General", "WarnedAboutReplayBufferPausing");
 	if (!warned) {
-		QMetaObject::invokeMethod(App(), &OBSApp::Exec, Qt::QueuedConnection, msgBox);
+		QMetaObject::invokeMethod(
+			App(),
+			[obs_invoke_object = App(), obs_invoke_arg0 = msgBox]() {
+				obs_invoke_object->Exec(obs_invoke_arg0);
+			},
+			Qt::QueuedConnection);
 	}
 }
 

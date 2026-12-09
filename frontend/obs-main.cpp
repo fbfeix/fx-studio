@@ -115,7 +115,12 @@ static void LogString(fstream &logFile, const char *timeString, char *str, int l
 	logFile << msg << endl;
 	logfile_mutex.unlock();
 
-	QMetaObject::invokeMethod(App(), &OBSApp::addLogLine, Qt::QueuedConnection, log_level, QString(msg.c_str()));
+	QMetaObject::invokeMethod(
+		App(),
+		[obs_invoke_object = App(), obs_invoke_arg0 = log_level, obs_invoke_arg1 = QString(msg.c_str())]() {
+			obs_invoke_object->addLogLine(obs_invoke_arg0, obs_invoke_arg1);
+		},
+		Qt::QueuedConnection);
 }
 
 static inline void LogStringChunk(fstream &logFile, char *str, int log_level)

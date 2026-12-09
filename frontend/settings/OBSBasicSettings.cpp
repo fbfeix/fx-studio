@@ -732,14 +732,20 @@ OBSBasicSettings::OBSBasicSettings(QWidget *parent)
 
 	auto ReloadHotkeys = [](void *data, calldata_t *) {
 		auto settings = static_cast<OBSBasicSettings *>(data);
-		QMetaObject::invokeMethod(settings, &OBSBasicSettings::ReloadHotkeys, OBS_INVALID_HOTKEY_ID);
+		QMetaObject::invokeMethod(settings,
+					  [obs_invoke_object = settings, obs_invoke_arg0 = OBS_INVALID_HOTKEY_ID]() {
+						  obs_invoke_object->ReloadHotkeys(obs_invoke_arg0);
+					  });
 	};
 	hotkeyRegistered.Connect(obs_get_signal_handler(), "hotkey_register", ReloadHotkeys, this);
 
 	auto ReloadHotkeysIgnore = [](void *data, calldata_t *param) {
 		auto settings = static_cast<OBSBasicSettings *>(data);
 		auto key = static_cast<obs_hotkey_t *>(calldata_ptr(param, "key"));
-		QMetaObject::invokeMethod(settings, &OBSBasicSettings::ReloadHotkeys, obs_hotkey_get_id(key));
+		QMetaObject::invokeMethod(settings,
+					  [obs_invoke_object = settings, obs_invoke_arg0 = obs_hotkey_get_id(key)]() {
+						  obs_invoke_object->ReloadHotkeys(obs_invoke_arg0);
+					  });
 	};
 	hotkeyUnregistered.Connect(obs_get_signal_handler(), "hotkey_unregister", ReloadHotkeysIgnore, this);
 
@@ -2435,7 +2441,10 @@ void OBSBasicSettings::LoadAudioSources()
 			[](void *data, calldata_t *param) {
 				auto checkBox = static_cast<SilentUpdateCheckBox *>(data);
 				bool enabled = calldata_bool(param, "enabled");
-				QMetaObject::invokeMethod(checkBox, &SilentUpdateCheckBox::setCheckedSilently, enabled);
+				QMetaObject::invokeMethod(checkBox, [obs_invoke_object = checkBox,
+								     obs_invoke_arg0 = enabled]() {
+					obs_invoke_object->setCheckedSilently(obs_invoke_arg0);
+				});
 			},
 			ptmCB);
 		audioSourceSignals.emplace_back(
@@ -2443,7 +2452,10 @@ void OBSBasicSettings::LoadAudioSources()
 			[](void *data, calldata_t *param) {
 				auto spinBox = static_cast<SilentUpdateSpinBox *>(data);
 				auto delay = static_cast<int>(calldata_int(param, "delay"));
-				QMetaObject::invokeMethod(spinBox, &SilentUpdateSpinBox::setValueSilently, delay);
+				QMetaObject::invokeMethod(spinBox,
+							  [obs_invoke_object = spinBox, obs_invoke_arg0 = delay]() {
+								  obs_invoke_object->setValueSilently(obs_invoke_arg0);
+							  });
 			},
 			ptmSB);
 		audioSourceSignals.emplace_back(
@@ -2451,7 +2463,10 @@ void OBSBasicSettings::LoadAudioSources()
 			[](void *data, calldata_t *param) {
 				auto checkBox = static_cast<SilentUpdateCheckBox *>(data);
 				bool enabled = calldata_bool(param, "enabled");
-				QMetaObject::invokeMethod(checkBox, &SilentUpdateCheckBox::setCheckedSilently, enabled);
+				QMetaObject::invokeMethod(checkBox, [obs_invoke_object = checkBox,
+								     obs_invoke_arg0 = enabled]() {
+					obs_invoke_object->setCheckedSilently(obs_invoke_arg0);
+				});
 			},
 			pttCB);
 		audioSourceSignals.emplace_back(
@@ -2459,7 +2474,10 @@ void OBSBasicSettings::LoadAudioSources()
 			[](void *data, calldata_t *param) {
 				auto spinBox = static_cast<SilentUpdateSpinBox *>(data);
 				auto delay = static_cast<int>(calldata_int(param, "delay"));
-				QMetaObject::invokeMethod(spinBox, &SilentUpdateSpinBox::setValueSilently, delay);
+				QMetaObject::invokeMethod(spinBox,
+							  [obs_invoke_object = spinBox, obs_invoke_arg0 = delay]() {
+								  obs_invoke_object->setValueSilently(obs_invoke_arg0);
+							  });
 			},
 			pttSB);
 
@@ -5524,8 +5542,12 @@ void OBSBasicSettings::SurroundWarning(int idx)
 		button = OBSMessageBox::question(this, QTStr(MULTI_CHANNEL_WARNING ".Title"), warningString);
 
 		if (button == QMessageBox::No) {
-			QMetaObject::invokeMethod(ui->channelSetup, &QComboBox::setCurrentIndex, Qt::QueuedConnection,
-						  lastChannelSetupIdx);
+			QMetaObject::invokeMethod(
+				ui->channelSetup,
+				[obs_invoke_object = ui->channelSetup, obs_invoke_arg0 = lastChannelSetupIdx]() {
+					obs_invoke_object->setCurrentIndex(obs_invoke_arg0);
+				},
+				Qt::QueuedConnection);
 			return;
 		}
 	}
@@ -5568,8 +5590,12 @@ void OBSBasicSettings::LowLatencyBufferingChanged(bool checked)
 		auto button = OBSMessageBox::question(this, QTStr(LL_BUFFERING_WARNING ".Title"), warningStr);
 
 		if (button == QMessageBox::No) {
-			QMetaObject::invokeMethod(ui->lowLatencyBuffering, &QCheckBox::setChecked, Qt::QueuedConnection,
-						  false);
+			QMetaObject::invokeMethod(
+				ui->lowLatencyBuffering,
+				[obs_invoke_object = ui->lowLatencyBuffering, obs_invoke_arg0 = false]() {
+					obs_invoke_object->setChecked(obs_invoke_arg0);
+				},
+				Qt::QueuedConnection);
 			return;
 		}
 	}
@@ -5600,8 +5626,13 @@ void OBSBasicSettings::SimpleRecordingQualityLosslessWarning(int idx)
 		button = OBSMessageBox::question(this, SIMPLE_OUTPUT_WARNING("Lossless.Title"), warningString);
 
 		if (button == QMessageBox::No) {
-			QMetaObject::invokeMethod(ui->simpleOutRecQuality, &QComboBox::setCurrentIndex,
-						  Qt::QueuedConnection, lastSimpleRecQualityIdx);
+			QMetaObject::invokeMethod(
+				ui->simpleOutRecQuality,
+				[obs_invoke_object = ui->simpleOutRecQuality,
+				 obs_invoke_arg0 = lastSimpleRecQualityIdx]() {
+					obs_invoke_object->setCurrentIndex(obs_invoke_arg0);
+				},
+				Qt::QueuedConnection);
 			return;
 		}
 	}

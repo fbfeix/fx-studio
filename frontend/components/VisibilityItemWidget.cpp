@@ -43,7 +43,9 @@ void VisibilityItemWidget::OBSSourceEnabled(void *param, calldata_t *data)
 	VisibilityItemWidget *window = static_cast<VisibilityItemWidget *>(param);
 	bool enabled = calldata_bool(data, "enabled");
 
-	QMetaObject::invokeMethod(window, &VisibilityItemWidget::SourceEnabled, enabled);
+	QMetaObject::invokeMethod(window, [obs_invoke_object = window, obs_invoke_arg0 = enabled]() {
+		obs_invoke_object->SourceEnabled(obs_invoke_arg0);
+	});
 }
 
 void VisibilityItemWidget::SourceEnabled(bool enabled)

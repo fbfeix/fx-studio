@@ -123,7 +123,12 @@ void VolumeName::obsSourceRenamed(void *data, calldata_t *params)
 	VolumeName *widget = static_cast<VolumeName *>(data);
 	const char *name = calldata_string(params, "new_name");
 
-	QMetaObject::invokeMethod(widget, &VolumeName::onRenamed, Qt::QueuedConnection, QString::fromUtf8(name));
+	QMetaObject::invokeMethod(
+		widget,
+		[obs_invoke_object = widget, obs_invoke_arg0 = QString::fromUtf8(name)]() {
+			obs_invoke_object->onRenamed(obs_invoke_arg0);
+		},
+		Qt::QueuedConnection);
 }
 
 void VolumeName::obsSourceRemoved(void *data, calldata_t *)

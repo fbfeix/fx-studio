@@ -92,7 +92,12 @@ OBSImporter::OBSImporter(QWidget *parent) : QDialog(parent), optionsModel(new Im
 	ui->tableView->resizeColumnsToContents();
 
 	QModelIndex index = optionsModel->createIndex(optionsModel->rowCount() - 1, 2);
-	QMetaObject::invokeMethod(ui->tableView, &QTableView::setCurrentIndex, Qt::QueuedConnection, index);
+	QMetaObject::invokeMethod(
+		ui->tableView,
+		[obs_invoke_object = ui->tableView, obs_invoke_arg0 = index]() {
+			obs_invoke_object->setCurrentIndex(obs_invoke_arg0);
+		},
+		Qt::QueuedConnection);
 }
 
 void OBSImporter::addImportOption(QString path, bool automatic)

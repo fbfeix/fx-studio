@@ -484,7 +484,9 @@ void OBSBasic::SceneReordered(void *data, calldata_t *params)
 
 	obs_scene_t *scene = (obs_scene_t *)calldata_ptr(params, "scene");
 
-	QMetaObject::invokeMethod(window, &OBSBasic::ReorderSources, OBSScene(scene));
+	QMetaObject::invokeMethod(window, [obs_invoke_object = window, obs_invoke_arg0 = OBSScene(scene)]() {
+		obs_invoke_object->ReorderSources(obs_invoke_arg0);
+	});
 }
 
 void OBSBasic::SceneRefreshed(void *data, calldata_t *params)
@@ -493,7 +495,9 @@ void OBSBasic::SceneRefreshed(void *data, calldata_t *params)
 
 	obs_scene_t *scene = (obs_scene_t *)calldata_ptr(params, "scene");
 
-	QMetaObject::invokeMethod(window, &OBSBasic::RefreshSources, OBSScene(scene));
+	QMetaObject::invokeMethod(window, [obs_invoke_object = window, obs_invoke_arg0 = OBSScene(scene)]() {
+		obs_invoke_object->RefreshSources(obs_invoke_arg0);
+	});
 }
 
 void OBSBasic::SceneItemAdded(void *data, calldata_t *params)
@@ -502,7 +506,9 @@ void OBSBasic::SceneItemAdded(void *data, calldata_t *params)
 
 	obs_sceneitem_t *item = (obs_sceneitem_t *)calldata_ptr(params, "item");
 
-	QMetaObject::invokeMethod(window, &OBSBasic::AddSceneItem, OBSSceneItem(item));
+	QMetaObject::invokeMethod(window, [obs_invoke_object = window, obs_invoke_arg0 = OBSSceneItem(item)]() {
+		obs_invoke_object->AddSceneItem(obs_invoke_arg0);
+	});
 }
 
 void OBSBasic::on_scenes_currentItemChanged(QListWidgetItem *current, QListWidgetItem *)

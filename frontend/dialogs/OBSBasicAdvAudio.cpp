@@ -60,14 +60,18 @@ void OBSBasicAdvAudio::OBSSourceAdded(void *param, calldata_t *calldata)
 {
 	OBSSource source((obs_source_t *)calldata_ptr(calldata, "source"));
 
-	QMetaObject::invokeMethod(static_cast<OBSBasicAdvAudio *>(param), &OBSBasicAdvAudio::SourceAdded, source);
+	QMetaObject::invokeMethod(static_cast<OBSBasicAdvAudio *>(param),
+				  [obs_invoke_object = static_cast<OBSBasicAdvAudio *>(param),
+				   obs_invoke_arg0 = source]() { obs_invoke_object->SourceAdded(obs_invoke_arg0); });
 }
 
 void OBSBasicAdvAudio::OBSSourceRemoved(void *param, calldata_t *calldata)
 {
 	OBSSource source((obs_source_t *)calldata_ptr(calldata, "source"));
 
-	QMetaObject::invokeMethod(static_cast<OBSBasicAdvAudio *>(param), &OBSBasicAdvAudio::SourceRemoved, source);
+	QMetaObject::invokeMethod(static_cast<OBSBasicAdvAudio *>(param),
+				  [obs_invoke_object = static_cast<OBSBasicAdvAudio *>(param),
+				   obs_invoke_arg0 = source]() { obs_invoke_object->SourceRemoved(obs_invoke_arg0); });
 }
 
 void OBSBasicAdvAudio::OBSSourceActivated(void *param, calldata_t *calldata)
@@ -75,8 +79,11 @@ void OBSBasicAdvAudio::OBSSourceActivated(void *param, calldata_t *calldata)
 	OBSSource source((obs_source_t *)calldata_ptr(calldata, "source"));
 
 	if (obs_source_audio_active(source)) {
-		QMetaObject::invokeMethod(static_cast<OBSBasicAdvAudio *>(param), &OBSBasicAdvAudio::SourceAdded,
-					  source);
+		QMetaObject::invokeMethod(static_cast<OBSBasicAdvAudio *>(param),
+					  [obs_invoke_object = static_cast<OBSBasicAdvAudio *>(param),
+					   obs_invoke_arg0 = source]() {
+						  obs_invoke_object->SourceAdded(obs_invoke_arg0);
+					  });
 	}
 }
 

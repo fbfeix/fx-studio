@@ -40,7 +40,10 @@ void showUnassignedWarning(const char *name)
 		}
 	};
 
-	QMetaObject::invokeMethod(App(), &OBSApp::Exec, Qt::QueuedConnection, msgBox);
+	QMetaObject::invokeMethod(
+		App(),
+		[obs_invoke_object = App(), obs_invoke_arg0 = msgBox]() { obs_invoke_object->Exec(obs_invoke_arg0); },
+		Qt::QueuedConnection);
 }
 } // namespace
 
@@ -203,7 +206,12 @@ void VolumeControl::obsVolumeMuted(void *data, calldata_t *params)
 	VolumeControl *volControl = static_cast<VolumeControl *>(data);
 	bool muted = calldata_bool(params, "muted");
 
-	QMetaObject::invokeMethod(volControl, &VolumeControl::onMuteChanged, Qt::QueuedConnection, muted);
+	QMetaObject::invokeMethod(
+		volControl,
+		[obs_invoke_object = volControl, obs_invoke_arg0 = muted]() {
+			obs_invoke_object->onMuteChanged(obs_invoke_arg0);
+		},
+		Qt::QueuedConnection);
 }
 
 void VolumeControl::obsMixersChanged(void *data, calldata_t *)
@@ -217,19 +225,32 @@ void VolumeControl::obsMonitoringChanged(void *data, calldata_t *params)
 	VolumeControl *volControl = static_cast<VolumeControl *>(data);
 	bool enable = calldata_bool(params, "monitor");
 
-	QMetaObject::invokeMethod(volControl, &VolumeControl::onMonitoringChanged, Qt::QueuedConnection, enable);
+	QMetaObject::invokeMethod(
+		volControl,
+		[obs_invoke_object = volControl, obs_invoke_arg0 = enable]() {
+			obs_invoke_object->onMonitoringChanged(obs_invoke_arg0);
+		},
+		Qt::QueuedConnection);
 }
 
 void VolumeControl::obsSourceActivated(void *data, calldata_t *)
 {
-	QMetaObject::invokeMethod(static_cast<VolumeControl *>(data), &VolumeControl::onSourceActiveChanged,
-				  Qt::QueuedConnection, true);
+	QMetaObject::invokeMethod(
+		static_cast<VolumeControl *>(data),
+		[obs_invoke_object = static_cast<VolumeControl *>(data), obs_invoke_arg0 = true]() {
+			obs_invoke_object->onSourceActiveChanged(obs_invoke_arg0);
+		},
+		Qt::QueuedConnection);
 }
 
 void VolumeControl::obsSourceDeactivated(void *data, calldata_t *)
 {
-	QMetaObject::invokeMethod(static_cast<VolumeControl *>(data), &VolumeControl::onSourceActiveChanged,
-				  Qt::QueuedConnection, false);
+	QMetaObject::invokeMethod(
+		static_cast<VolumeControl *>(data),
+		[obs_invoke_object = static_cast<VolumeControl *>(data), obs_invoke_arg0 = false]() {
+			obs_invoke_object->onSourceActiveChanged(obs_invoke_arg0);
+		},
+		Qt::QueuedConnection);
 }
 
 void VolumeControl::obsSourceDestroy(void *data, calldata_t *)

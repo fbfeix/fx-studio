@@ -84,7 +84,10 @@ void OBSBasic::ProcessHotkey(obs_hotkey_id id, bool pressed)
 void OBSBasic::HotkeyTriggered(void *data, obs_hotkey_id id, bool pressed)
 {
 	OBSBasic &basic = *static_cast<OBSBasic *>(data);
-	QMetaObject::invokeMethod(&basic, &OBSBasic::ProcessHotkey, id, pressed);
+	QMetaObject::invokeMethod(&basic,
+				  [obs_invoke_object = &basic, obs_invoke_arg0 = id, obs_invoke_arg1 = pressed]() {
+					  obs_invoke_object->ProcessHotkey(obs_invoke_arg0, obs_invoke_arg1);
+				  });
 }
 
 void OBSBasic::CreateHotkeys()
@@ -294,8 +297,12 @@ void OBSBasic::CreateHotkeys()
 
 	auto screenshot = [](void *data, obs_hotkey_id, obs_hotkey_t *, bool pressed) {
 		if (pressed) {
-			QMetaObject::invokeMethod(static_cast<OBSBasic *>(data), &OBSBasic::Screenshot,
-						  Qt::QueuedConnection, nullptr);
+			QMetaObject::invokeMethod(
+				static_cast<OBSBasic *>(data),
+				[obs_invoke_object = static_cast<OBSBasic *>(data), obs_invoke_arg0 = nullptr]() {
+					obs_invoke_object->Screenshot(obs_invoke_arg0);
+				},
+				Qt::QueuedConnection);
 		}
 	};
 

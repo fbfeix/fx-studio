@@ -107,7 +107,12 @@ void OBSBasic::AddQuickTransitionHotkey(QuickTransition *qt)
 		OBSBasic *main = OBSBasic::Get();
 
 		if (pressed) {
-			QMetaObject::invokeMethod(main, &OBSBasic::TriggerQuickTransition, Qt::QueuedConnection, id);
+			QMetaObject::invokeMethod(
+				main,
+				[obs_invoke_object = main, obs_invoke_arg0 = id]() {
+					obs_invoke_object->TriggerQuickTransition(obs_invoke_arg0);
+				},
+				Qt::QueuedConnection);
 		}
 	};
 

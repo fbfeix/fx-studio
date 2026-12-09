@@ -115,5 +115,6 @@ if grep -n '&& !' "${root}/.github/scripts/utils.zsh/setup_ubuntu"; then
 fi
 git -C "${root}/plugins/obs-websocket" apply --check "${patch}"
 grep -q 'QCheckBox::toggled' "${root}/frontend/dialogs/OBSYoutubeActions.cpp"
+python3 "${root}/test/github/check-qt64-invoke.py"
 
 echo 'ubuntu noble package ok'

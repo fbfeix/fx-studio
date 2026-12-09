@@ -389,7 +389,9 @@ void OBSBasicStatusBar::OBSOutputReconnect(void *data, calldata_t *params)
 	OBSBasicStatusBar *statusBar = static_cast<OBSBasicStatusBar *>(data);
 
 	int seconds = (int)calldata_int(params, "timeout_sec");
-	QMetaObject::invokeMethod(statusBar, &OBSBasicStatusBar::Reconnect, seconds);
+	QMetaObject::invokeMethod(statusBar, [obs_invoke_object = statusBar, obs_invoke_arg0 = seconds]() {
+		obs_invoke_object->Reconnect(obs_invoke_arg0);
+	});
 }
 
 void OBSBasicStatusBar::OBSOutputReconnectSuccess(void *data, calldata_t *)

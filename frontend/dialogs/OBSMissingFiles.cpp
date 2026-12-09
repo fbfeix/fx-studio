@@ -66,7 +66,12 @@ OBSMissingFiles::OBSMissingFiles(obs_missing_files_t *files, QWidget *parent)
 	connect(filesModel, &MissingFilesModel::dataChanged, this, &OBSMissingFiles::dataChanged);
 
 	QModelIndex index = filesModel->createIndex(0, 1);
-	QMetaObject::invokeMethod(ui->tableView, &QTableView::setCurrentIndex, Qt::QueuedConnection, index);
+	QMetaObject::invokeMethod(
+		ui->tableView,
+		[obs_invoke_object = ui->tableView, obs_invoke_arg0 = index]() {
+			obs_invoke_object->setCurrentIndex(obs_invoke_arg0);
+		},
+		Qt::QueuedConnection);
 }
 
 OBSMissingFiles::~OBSMissingFiles()

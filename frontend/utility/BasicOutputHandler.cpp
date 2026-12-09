@@ -32,7 +32,9 @@ void OBSStreamStarting(void *data, calldata_t *params)
 	}
 
 	output->delayActive = true;
-	QMetaObject::invokeMethod(output->main, &OBSBasic::StreamDelayStarting, sec);
+	QMetaObject::invokeMethod(output->main, [obs_invoke_object = output->main, obs_invoke_arg0 = sec]() {
+		obs_invoke_object->StreamDelayStarting(obs_invoke_arg0);
+	});
 }
 
 void OBSStreamStopping(void *data, calldata_t *params)
@@ -44,7 +46,9 @@ void OBSStreamStopping(void *data, calldata_t *params)
 	if (sec == 0) {
 		QMetaObject::invokeMethod(output->main, &OBSBasic::StreamStopping);
 	} else {
-		QMetaObject::invokeMethod(output->main, &OBSBasic::StreamDelayStopping, sec);
+		QMetaObject::invokeMethod(output->main, [obs_invoke_object = output->main, obs_invoke_arg0 = sec]() {
+			obs_invoke_object->StreamDelayStopping(obs_invoke_arg0);
+		});
 	}
 }
 
@@ -68,7 +72,10 @@ void OBSStopStreaming(void *data, calldata_t *params)
 	output->delayActive = false;
 	output->multitrackVideoActive = false;
 	os_atomic_set_bool(&streaming_active, false);
-	QMetaObject::invokeMethod(output->main, &OBSBasic::StreamingStop, code, arg_last_error);
+	QMetaObject::invokeMethod(output->main, [obs_invoke_object = output->main, obs_invoke_arg0 = code,
+						 obs_invoke_arg1 = arg_last_error]() {
+		obs_invoke_object->StreamingStop(obs_invoke_arg0, obs_invoke_arg1);
+	});
 }
 
 void OBSStartRecording(void *data, calldata_t * /* params */)
@@ -91,7 +98,10 @@ void OBSStopRecording(void *data, calldata_t *params)
 	output->recordingActive = false;
 	os_atomic_set_bool(&recording_active, false);
 	os_atomic_set_bool(&recording_paused, false);
-	QMetaObject::invokeMethod(output->main, &OBSBasic::RecordingStop, code, arg_last_error);
+	QMetaObject::invokeMethod(output->main, [obs_invoke_object = output->main, obs_invoke_arg0 = code,
+						 obs_invoke_arg1 = arg_last_error]() {
+		obs_invoke_object->RecordingStop(obs_invoke_arg0, obs_invoke_arg1);
+	});
 }
 
 void OBSRecordStopping(void *data, calldata_t * /* params */)
@@ -107,7 +117,9 @@ void OBSRecordFileChanged(void *data, calldata_t *params)
 
 	QString arg_last_file = QString::fromUtf8(output->lastRecordingPath.c_str());
 
-	QMetaObject::invokeMethod(output->main, &OBSBasic::RecordingFileChanged, arg_last_file);
+	QMetaObject::invokeMethod(output->main, [obs_invoke_object = output->main, obs_invoke_arg0 = arg_last_file]() {
+		obs_invoke_object->RecordingFileChanged(obs_invoke_arg0);
+	});
 
 	output->lastRecordingPath = next_file;
 }
@@ -128,7 +140,9 @@ void OBSStopReplayBuffer(void *data, calldata_t *params)
 
 	output->replayBufferActive = false;
 	os_atomic_set_bool(&replaybuf_active, false);
-	QMetaObject::invokeMethod(output->main, &OBSBasic::ReplayBufferStop, code);
+	QMetaObject::invokeMethod(output->main, [obs_invoke_object = output->main, obs_invoke_arg0 = code]() {
+		obs_invoke_object->ReplayBufferStop(obs_invoke_arg0);
+	});
 }
 
 void OBSReplayBufferStopping(void *data, calldata_t * /* params */)
@@ -159,7 +173,9 @@ static void OBSStopVirtualCam(void *data, calldata_t *params)
 
 	output->virtualCamActive = false;
 	os_atomic_set_bool(&virtualcam_active, false);
-	QMetaObject::invokeMethod(output->main, &OBSBasic::OnVirtualCamStop, code);
+	QMetaObject::invokeMethod(output->main, [obs_invoke_object = output->main, obs_invoke_arg0 = code]() {
+		obs_invoke_object->OnVirtualCamStop(obs_invoke_arg0);
+	});
 }
 
 static void OBSDeactivateVirtualCam(void *data, calldata_t * /* params */)

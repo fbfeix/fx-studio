@@ -1018,8 +1018,12 @@ void AudioMixer::obsSourceActivated(void *data, calldata_t *params)
 	if (flags & OBS_SOURCE_AUDIO) {
 		auto mixer = static_cast<AudioMixer *>(data);
 		auto uuidPointer = obs_source_get_uuid(source);
-		QMetaObject::invokeMethod(mixer, &AudioMixer::updateControlVisibility, Qt::QueuedConnection,
-					  QString::fromUtf8(uuidPointer));
+		QMetaObject::invokeMethod(
+			mixer,
+			[obs_invoke_object = mixer, obs_invoke_arg0 = QString::fromUtf8(uuidPointer)]() {
+				obs_invoke_object->updateControlVisibility(obs_invoke_arg0);
+			},
+			Qt::QueuedConnection);
 	}
 }
 
@@ -1031,8 +1035,12 @@ void AudioMixer::obsSourceDeactivated(void *data, calldata_t *params)
 	if (flags & OBS_SOURCE_AUDIO) {
 		auto mixer = static_cast<AudioMixer *>(data);
 		auto uuidPointer = obs_source_get_uuid(source);
-		QMetaObject::invokeMethod(mixer, &AudioMixer::updateControlVisibility, Qt::QueuedConnection,
-					  QString::fromUtf8(uuidPointer));
+		QMetaObject::invokeMethod(
+			mixer,
+			[obs_invoke_object = mixer, obs_invoke_arg0 = QString::fromUtf8(uuidPointer)]() {
+				obs_invoke_object->updateControlVisibility(obs_invoke_arg0);
+			},
+			Qt::QueuedConnection);
 	}
 }
 
@@ -1045,8 +1053,12 @@ void AudioMixer::obsSourceAudioActivated(void *data, calldata_t *params)
 	if (flags & OBS_SOURCE_AUDIO && audioActive) {
 		auto mixer = static_cast<AudioMixer *>(data);
 		auto uuidPointer = obs_source_get_uuid(source);
-		QMetaObject::invokeMethod(mixer, &AudioMixer::addSource, Qt::QueuedConnection,
-					  QString::fromUtf8(uuidPointer));
+		QMetaObject::invokeMethod(
+			mixer,
+			[obs_invoke_object = mixer, obs_invoke_arg0 = QString::fromUtf8(uuidPointer)]() {
+				obs_invoke_object->addSource(obs_invoke_arg0);
+			},
+			Qt::QueuedConnection);
 	}
 }
 
@@ -1058,8 +1070,12 @@ void AudioMixer::obsSourceAudioDeactivated(void *data, calldata_t *params)
 	if (flags & OBS_SOURCE_AUDIO) {
 		auto mixer = static_cast<AudioMixer *>(data);
 		auto uuidPointer = obs_source_get_uuid(source);
-		QMetaObject::invokeMethod(mixer, &AudioMixer::updateControlVisibility, Qt::QueuedConnection,
-					  QString::fromUtf8(uuidPointer));
+		QMetaObject::invokeMethod(
+			mixer,
+			[obs_invoke_object = mixer, obs_invoke_arg0 = QString::fromUtf8(uuidPointer)]() {
+				obs_invoke_object->updateControlVisibility(obs_invoke_arg0);
+			},
+			Qt::QueuedConnection);
 	}
 }
 
@@ -1072,8 +1088,12 @@ void AudioMixer::obsSourceCreate(void *data, calldata_t *params)
 	if (flags & OBS_SOURCE_AUDIO && audioActive) {
 		auto mixer = static_cast<AudioMixer *>(data);
 		auto uuidPointer = obs_source_get_uuid(source);
-		QMetaObject::invokeMethod(mixer, &AudioMixer::addSource, Qt::QueuedConnection,
-					  QString::fromUtf8(uuidPointer));
+		QMetaObject::invokeMethod(
+			mixer,
+			[obs_invoke_object = mixer, obs_invoke_arg0 = QString::fromUtf8(uuidPointer)]() {
+				obs_invoke_object->addSource(obs_invoke_arg0);
+			},
+			Qt::QueuedConnection);
 	}
 }
 
@@ -1085,8 +1105,12 @@ void AudioMixer::obsSourceRemove(void *data, calldata_t *params)
 	if (flags & OBS_SOURCE_AUDIO) {
 		auto mixer = static_cast<AudioMixer *>(data);
 		auto uuidPointer = obs_source_get_uuid(source);
-		QMetaObject::invokeMethod(mixer, &AudioMixer::removeSource, Qt::QueuedConnection,
-					  QString::fromUtf8(uuidPointer));
+		QMetaObject::invokeMethod(
+			mixer,
+			[obs_invoke_object = mixer, obs_invoke_arg0 = QString::fromUtf8(uuidPointer)]() {
+				obs_invoke_object->removeSource(obs_invoke_arg0);
+			},
+			Qt::QueuedConnection);
 	}
 }
 
@@ -1117,7 +1141,11 @@ void AudioMixer::obsSceneItemVisibleChange(void *data, calldata_t *params)
 		QMetaObject::invokeMethod(mixer, &AudioMixer::updatePreviewSources, Qt::QueuedConnection);
 
 		auto uuidPointer = obs_source_get_uuid(source);
-		QMetaObject::invokeMethod(mixer, &AudioMixer::updateControlVisibility, Qt::QueuedConnection,
-					  QString::fromUtf8(uuidPointer));
+		QMetaObject::invokeMethod(
+			mixer,
+			[obs_invoke_object = mixer, obs_invoke_arg0 = QString::fromUtf8(uuidPointer)]() {
+				obs_invoke_object->updateControlVisibility(obs_invoke_arg0);
+			},
+			Qt::QueuedConnection);
 	}
 }

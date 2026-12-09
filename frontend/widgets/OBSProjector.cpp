@@ -218,7 +218,10 @@ void OBSProjector::OBSSourceRenamed(void *data, calldata_t *params)
 	QString oldName = QString::fromUtf8(calldata_string(params, "prev_name"));
 	QString newName = QString::fromUtf8(calldata_string(params, "new_name"));
 
-	QMetaObject::invokeMethod(window, &OBSProjector::RenameProjector, oldName, newName);
+	QMetaObject::invokeMethod(window,
+				  [obs_invoke_object = window, obs_invoke_arg0 = oldName, obs_invoke_arg1 = newName]() {
+					  obs_invoke_object->RenameProjector(obs_invoke_arg0, obs_invoke_arg1);
+				  });
 }
 
 void OBSProjector::OBSSourceDestroyed(void *data, calldata_t *)

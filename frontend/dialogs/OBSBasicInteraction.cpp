@@ -117,7 +117,9 @@ void OBSBasicInteraction::SourceRenamed(void *data, calldata_t *params)
 	const char *name = calldata_string(params, "new_name");
 	QString title = QTStr("Basic.InteractionWindow").arg(QT_UTF8(name));
 
-	QMetaObject::invokeMethod(static_cast<OBSBasicProperties *>(data), &OBSBasicInteraction::setWindowTitle, title);
+	QMetaObject::invokeMethod(static_cast<OBSBasicProperties *>(data),
+				  [obs_invoke_object = static_cast<OBSBasicProperties *>(data),
+				   obs_invoke_arg0 = title]() { obs_invoke_object->setWindowTitle(obs_invoke_arg0); });
 }
 
 void OBSBasicInteraction::DrawPreview(void *data, uint32_t cx, uint32_t cy)

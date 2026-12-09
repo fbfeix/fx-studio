@@ -190,7 +190,9 @@ void OBSHotkeyWidget::BindingsChanged(void *data, calldata_t *param)
 	auto widget = static_cast<OBSHotkeyWidget *>(data);
 	auto key = static_cast<obs_hotkey_t *>(calldata_ptr(param, "key"));
 
-	QMetaObject::invokeMethod(widget, &OBSHotkeyWidget::HandleChangedBindings, obs_hotkey_get_id(key));
+	QMetaObject::invokeMethod(widget, [obs_invoke_object = widget, obs_invoke_arg0 = obs_hotkey_get_id(key)]() {
+		obs_invoke_object->HandleChangedBindings(obs_invoke_arg0);
+	});
 }
 
 void OBSHotkeyWidget::HandleChangedBindings(obs_hotkey_id id_)

@@ -1082,9 +1082,19 @@ void OBSBasic::OBSInit()
 	previewEnabled = config_get_bool(App()->GetUserConfig(), "BasicWindow", "PreviewEnabled");
 
 	if (!previewEnabled && !IsPreviewProgramMode()) {
-		QMetaObject::invokeMethod(this, &OBSBasic::EnablePreviewDisplay, Qt::QueuedConnection, previewEnabled);
+		QMetaObject::invokeMethod(
+			this,
+			[obs_invoke_object = this, obs_invoke_arg0 = previewEnabled]() {
+				obs_invoke_object->EnablePreviewDisplay(obs_invoke_arg0);
+			},
+			Qt::QueuedConnection);
 	} else if (!previewEnabled && IsPreviewProgramMode()) {
-		QMetaObject::invokeMethod(this, &OBSBasic::EnablePreviewDisplay, Qt::QueuedConnection, true);
+		QMetaObject::invokeMethod(
+			this,
+			[obs_invoke_object = this, obs_invoke_arg0 = true]() {
+				obs_invoke_object->EnablePreviewDisplay(obs_invoke_arg0);
+			},
+			Qt::QueuedConnection);
 	}
 
 	disableSaving--;

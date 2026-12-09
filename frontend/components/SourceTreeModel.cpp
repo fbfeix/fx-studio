@@ -308,7 +308,9 @@ void SourceTreeModel::AddGroup()
 	st->UpdateWidget(createIndex(0, 0, nullptr), group);
 	UpdateGroupState(true);
 
-	QMetaObject::invokeMethod(st, &SourceTree::Edit, Qt::QueuedConnection, 0);
+	QMetaObject::invokeMethod(
+		st, [obs_invoke_object = st, obs_invoke_arg0 = 0]() { obs_invoke_object->Edit(obs_invoke_arg0); },
+		Qt::QueuedConnection);
 }
 
 void SourceTreeModel::GroupSelectedItems(QModelIndexList &indices)
@@ -353,7 +355,12 @@ void SourceTreeModel::GroupSelectedItems(QModelIndexList &indices)
 	/* that's created automatically.                                     */
 
 	int newIdx = indices[0].row();
-	QMetaObject::invokeMethod(st, &SourceTree::NewGroupEdit, Qt::QueuedConnection, newIdx);
+	QMetaObject::invokeMethod(
+		st,
+		[obs_invoke_object = st, obs_invoke_arg0 = newIdx]() {
+			obs_invoke_object->NewGroupEdit(obs_invoke_arg0);
+		},
+		Qt::QueuedConnection);
 }
 
 void SourceTreeModel::UngroupSelectedGroups(QModelIndexList &indices)

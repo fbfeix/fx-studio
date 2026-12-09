@@ -634,7 +634,10 @@ static void script_log(void *, obs_script_t *script, int log_level, const char *
 		qmsg = QStringLiteral("[Unknown Script] %1").arg(message);
 	}
 
-	QMetaObject::invokeMethod(scriptLogWindow, &ScriptLogWindow::AddLogMsg, log_level, qmsg);
+	QMetaObject::invokeMethod(scriptLogWindow, [obs_invoke_object = scriptLogWindow, obs_invoke_arg0 = log_level,
+						    obs_invoke_arg1 = qmsg]() {
+		obs_invoke_object->AddLogMsg(obs_invoke_arg0, obs_invoke_arg1);
+	});
 }
 
 extern "C" void InitScripts()

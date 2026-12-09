@@ -152,7 +152,9 @@ void OBSBasicTransform::setScene(OBSScene scene)
 
 void OBSBasicTransform::setItem(OBSSceneItem newItem)
 {
-	QMetaObject::invokeMethod(this, &OBSBasicTransform::setItemQt, OBSSceneItem(newItem));
+	QMetaObject::invokeMethod(this, [obs_invoke_object = this, obs_invoke_arg0 = OBSSceneItem(newItem)]() {
+		obs_invoke_object->setItemQt(obs_invoke_arg0);
+	});
 }
 
 void OBSBasicTransform::setEnabled(bool enable)
@@ -222,7 +224,9 @@ void OBSBasicTransform::OBSSceneItemLocked(void *param, calldata_t *data)
 	OBSBasicTransform *window = static_cast<OBSBasicTransform *>(param);
 	bool locked = calldata_bool(data, "locked");
 
-	QMetaObject::invokeMethod(window, &OBSBasicTransform::setEnabled, !locked);
+	QMetaObject::invokeMethod(window, [obs_invoke_object = window, obs_invoke_arg0 = !locked]() {
+		obs_invoke_object->setEnabled(obs_invoke_arg0);
+	});
 }
 
 static const uint32_t indexToAlign[] = {OBS_ALIGN_TOP | OBS_ALIGN_LEFT,

@@ -1270,7 +1270,10 @@ static void ui_task_handler(obs_task_t task, void *param, bool wait)
 		/* to get clang-format to behave */
 		task(param);
 	};
-	QMetaObject::invokeMethod(App(), &OBSApp::Exec, wait ? WaitConnection() : Qt::AutoConnection, doTask);
+	QMetaObject::invokeMethod(
+		App(),
+		[obs_invoke_object = App(), obs_invoke_arg0 = doTask]() { obs_invoke_object->Exec(obs_invoke_arg0); },
+		wait ? WaitConnection() : Qt::AutoConnection);
 }
 
 bool OBSApp::OBSInit()

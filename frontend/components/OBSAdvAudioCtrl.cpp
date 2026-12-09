@@ -271,57 +271,89 @@ void OBSAdvAudioCtrl::ShowAudioControl(QGridLayout *layout)
 
 void OBSAdvAudioCtrl::OBSSourceActivated(void *param, calldata_t *)
 {
-	QMetaObject::invokeMethod(static_cast<OBSAdvAudioCtrl *>(param), &OBSAdvAudioCtrl::SourceActiveChanged, true);
+	QMetaObject::invokeMethod(static_cast<OBSAdvAudioCtrl *>(param),
+				  [obs_invoke_object = static_cast<OBSAdvAudioCtrl *>(param),
+				   obs_invoke_arg0 = true]() {
+					  obs_invoke_object->SourceActiveChanged(obs_invoke_arg0);
+				  });
 }
 
 void OBSAdvAudioCtrl::OBSSourceDeactivated(void *param, calldata_t *)
 {
-	QMetaObject::invokeMethod(static_cast<OBSAdvAudioCtrl *>(param), &OBSAdvAudioCtrl::SourceActiveChanged, false);
+	QMetaObject::invokeMethod(static_cast<OBSAdvAudioCtrl *>(param),
+				  [obs_invoke_object = static_cast<OBSAdvAudioCtrl *>(param),
+				   obs_invoke_arg0 = false]() {
+					  obs_invoke_object->SourceActiveChanged(obs_invoke_arg0);
+				  });
 }
 
 void OBSAdvAudioCtrl::OBSSourceFlagsChanged(void *param, calldata_t *calldata)
 {
 	uint32_t flags = (uint32_t)calldata_int(calldata, "flags");
-	QMetaObject::invokeMethod(static_cast<OBSAdvAudioCtrl *>(param), &OBSAdvAudioCtrl::SourceFlagsChanged, flags);
+	QMetaObject::invokeMethod(static_cast<OBSAdvAudioCtrl *>(param),
+				  [obs_invoke_object = static_cast<OBSAdvAudioCtrl *>(param),
+				   obs_invoke_arg0 = flags]() {
+					  obs_invoke_object->SourceFlagsChanged(obs_invoke_arg0);
+				  });
 }
 
 void OBSAdvAudioCtrl::OBSSourceVolumeChanged(void *param, calldata_t *calldata)
 {
 	float volume = (float)calldata_float(calldata, "volume");
-	QMetaObject::invokeMethod(static_cast<OBSAdvAudioCtrl *>(param), &OBSAdvAudioCtrl::SourceVolumeChanged, volume);
+	QMetaObject::invokeMethod(static_cast<OBSAdvAudioCtrl *>(param),
+				  [obs_invoke_object = static_cast<OBSAdvAudioCtrl *>(param),
+				   obs_invoke_arg0 = volume]() {
+					  obs_invoke_object->SourceVolumeChanged(obs_invoke_arg0);
+				  });
 }
 
 void OBSAdvAudioCtrl::OBSSourceSyncChanged(void *param, calldata_t *calldata)
 {
 	int64_t offset = calldata_int(calldata, "offset");
-	QMetaObject::invokeMethod(static_cast<OBSAdvAudioCtrl *>(param), &OBSAdvAudioCtrl::SourceSyncChanged, offset);
+	QMetaObject::invokeMethod(static_cast<OBSAdvAudioCtrl *>(param),
+				  [obs_invoke_object = static_cast<OBSAdvAudioCtrl *>(param),
+				   obs_invoke_arg0 = offset]() {
+					  obs_invoke_object->SourceSyncChanged(obs_invoke_arg0);
+				  });
 }
 
 void OBSAdvAudioCtrl::OBSSourceMonitoringChanged(void *param, calldata_t *calldata)
 {
 	bool enabled = calldata_bool(calldata, "monitor");
-	QMetaObject::invokeMethod(static_cast<OBSAdvAudioCtrl *>(param), &OBSAdvAudioCtrl::SourceMonitoringChanged,
-				  enabled);
+	QMetaObject::invokeMethod(static_cast<OBSAdvAudioCtrl *>(param),
+				  [obs_invoke_object = static_cast<OBSAdvAudioCtrl *>(param),
+				   obs_invoke_arg0 = enabled]() {
+					  obs_invoke_object->SourceMonitoringChanged(obs_invoke_arg0);
+				  });
 }
 
 void OBSAdvAudioCtrl::OBSSourceMixersChanged(void *param, calldata_t *calldata)
 {
 	uint32_t mixers = (uint32_t)calldata_int(calldata, "mixers");
-	QMetaObject::invokeMethod(static_cast<OBSAdvAudioCtrl *>(param), &OBSAdvAudioCtrl::SourceMixersChanged, mixers);
+	QMetaObject::invokeMethod(static_cast<OBSAdvAudioCtrl *>(param),
+				  [obs_invoke_object = static_cast<OBSAdvAudioCtrl *>(param),
+				   obs_invoke_arg0 = mixers]() {
+					  obs_invoke_object->SourceMixersChanged(obs_invoke_arg0);
+				  });
 }
 
 void OBSAdvAudioCtrl::OBSSourceBalanceChanged(void *param, calldata_t *calldata)
 {
 	int balance = (float)calldata_float(calldata, "balance") * 100.0f;
-	QMetaObject::invokeMethod(static_cast<OBSAdvAudioCtrl *>(param), &OBSAdvAudioCtrl::SourceBalanceChanged,
-				  balance);
+	QMetaObject::invokeMethod(static_cast<OBSAdvAudioCtrl *>(param),
+				  [obs_invoke_object = static_cast<OBSAdvAudioCtrl *>(param),
+				   obs_invoke_arg0 = balance]() {
+					  obs_invoke_object->SourceBalanceChanged(obs_invoke_arg0);
+				  });
 }
 
 void OBSAdvAudioCtrl::OBSSourceRenamed(void *param, calldata_t *calldata)
 {
 	QString newName = QT_UTF8(calldata_string(calldata, "new_name"));
 
-	QMetaObject::invokeMethod(static_cast<OBSAdvAudioCtrl *>(param), &OBSAdvAudioCtrl::SetSourceName, newName);
+	QMetaObject::invokeMethod(static_cast<OBSAdvAudioCtrl *>(param),
+				  [obs_invoke_object = static_cast<OBSAdvAudioCtrl *>(param),
+				   obs_invoke_arg0 = newName]() { obs_invoke_object->SetSourceName(obs_invoke_arg0); });
 }
 
 /* ------------------------------------------------------------------------- */

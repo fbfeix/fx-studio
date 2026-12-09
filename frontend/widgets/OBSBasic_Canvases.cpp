@@ -20,7 +20,10 @@
 void OBSBasic::CanvasRemoved(void *data, calldata_t *params)
 {
 	OBSCanvas canvas = static_cast<obs_canvas_t *>(calldata_ptr(params, "canvas"));
-	QMetaObject::invokeMethod(static_cast<OBSBasic *>(data), &OBSBasic::RemoveCanvas, canvas);
+	QMetaObject::invokeMethod(static_cast<OBSBasic *>(data),
+				  [obs_invoke_object = static_cast<OBSBasic *>(data), obs_invoke_arg0 = canvas]() {
+					  obs_invoke_object->RemoveCanvas(obs_invoke_arg0);
+				  });
 }
 
 const OBS::Canvas &OBSBasic::AddCanvas(const std::string &name, obs_video_info *ovi, int flags)

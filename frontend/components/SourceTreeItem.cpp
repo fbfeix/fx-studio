@@ -212,7 +212,11 @@ void SourceTreeItem::ReconnectSignals()
 		OBSScene curScene = (obs_scene_t *)calldata_ptr(cd, "scene");
 
 		if (curItem == this_->sceneitem) {
-			QMetaObject::invokeMethod(this_->tree, &SourceTree::Remove, curItem, curScene);
+			QMetaObject::invokeMethod(this_->tree,
+						  [obs_invoke_object = this_->tree, obs_invoke_arg0 = curItem,
+						   obs_invoke_arg1 = curScene]() {
+							  obs_invoke_object->Remove(obs_invoke_arg0, obs_invoke_arg1);
+						  });
 			curItem = nullptr;
 		}
 		if (!curItem) {
@@ -226,7 +230,9 @@ void SourceTreeItem::ReconnectSignals()
 		bool visible = calldata_bool(cd, "visible");
 
 		if (curItem == this_->sceneitem) {
-			QMetaObject::invokeMethod(this_, &SourceTreeItem::VisibilityChanged, visible);
+			QMetaObject::invokeMethod(this_, [obs_invoke_object = this_, obs_invoke_arg0 = visible]() {
+				obs_invoke_object->VisibilityChanged(obs_invoke_arg0);
+			});
 		}
 	};
 
@@ -236,7 +242,9 @@ void SourceTreeItem::ReconnectSignals()
 		bool locked = calldata_bool(cd, "locked");
 
 		if (curItem == this_->sceneitem) {
-			QMetaObject::invokeMethod(this_, &SourceTreeItem::LockedChanged, locked);
+			QMetaObject::invokeMethod(this_, [obs_invoke_object = this_, obs_invoke_arg0 = locked]() {
+				obs_invoke_object->LockedChanged(obs_invoke_arg0);
+			});
 		}
 	};
 
@@ -469,11 +477,21 @@ bool SourceTreeItem::eventFilter(QObject *object, QEvent *event)
 	}
 
 	if (LineEditCanceled(event)) {
-		QMetaObject::invokeMethod(this, &SourceTreeItem::ExitEditMode, Qt::QueuedConnection, false);
+		QMetaObject::invokeMethod(
+			this,
+			[obs_invoke_object = this, obs_invoke_arg0 = false]() {
+				obs_invoke_object->ExitEditMode(obs_invoke_arg0);
+			},
+			Qt::QueuedConnection);
 		return true;
 	}
 	if (LineEditChanged(event)) {
-		QMetaObject::invokeMethod(this, &SourceTreeItem::ExitEditMode, Qt::QueuedConnection, true);
+		QMetaObject::invokeMethod(
+			this,
+			[obs_invoke_object = this, obs_invoke_arg0 = true]() {
+				obs_invoke_object->ExitEditMode(obs_invoke_arg0);
+			},
+			Qt::QueuedConnection);
 		return true;
 	}
 

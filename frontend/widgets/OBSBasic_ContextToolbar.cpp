@@ -105,7 +105,12 @@ static bool is_network_media_source(obs_source_t *source, const char *id)
 
 void OBSBasic::UpdateContextBarDeferred(bool force)
 {
-	QMetaObject::invokeMethod(this, &OBSBasic::UpdateContextBar, Qt::QueuedConnection, force);
+	QMetaObject::invokeMethod(
+		this,
+		[obs_invoke_object = this, obs_invoke_arg0 = force]() {
+			obs_invoke_object->UpdateContextBar(obs_invoke_arg0);
+		},
+		Qt::QueuedConnection);
 }
 
 void OBSBasic::SourceToolBarActionsSetEnabled()
