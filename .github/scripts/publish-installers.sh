@@ -18,8 +18,8 @@ collect_installers() {
       copied=1
     fi
   }
-  copy_first "${src}/obs-studio-ubuntu-26.04-x86_64-*/obs-studio-*-x86_64-ubuntu-gnu.deb" \
-    "${dest}/OBS-Studio-Ubuntu-26.04-x86_64.deb"
+  copy_first "${src}/obs-studio-ubuntu-24.04-x86_64-*/obs-studio-*-x86_64-ubuntu-gnu.deb" \
+    "${dest}/OBS-Studio-Ubuntu-24.04-x86_64.deb"
   copy_first "${src}/obs-studio-macos-arm64-*/obs-studio-*-macos-apple.dmg" \
     "${dest}/OBS-Studio-macOS-Apple.dmg"
   copy_first "${src}/obs-studio-macos-x86_64-*/obs-studio-*-macos-intel.dmg" \
@@ -36,7 +36,7 @@ publish_release() {
   local notes
   notes="$(
     cat <<'EOF'
-Ubuntu: install the deb with `sudo apt install ./OBS-Studio-Ubuntu-26.04-x86_64.deb`.
+Ubuntu 24.04: install the deb with `sudo apt install ./OBS-Studio-Ubuntu-24.04-x86_64.deb`.
 
 macOS: open the disk image for your Mac (Apple for Apple silicon, Intel for Intel) and drag OBS to Applications. This build is ad-hoc signed and not notarized. After the first refusal, allow it in System Settings under Privacy & Security, or run `xattr -dr com.apple.quarantine /Applications/OBS.app`.
 EOF

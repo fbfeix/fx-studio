@@ -1,0 +1,14 @@
+#!/bin/sh
+# Print the first package name that apt can actually install.
+set -eu
+
+for pkg in "$@"; do
+  candidate=$(apt-cache policy "${pkg}" | awk '/Candidate:/{print $2; exit}')
+  if [ -n "${candidate}" ] && [ "${candidate}" != "(none)" ]; then
+    printf '%s\n' "${pkg}"
+    exit 0
+  fi
+done
+
+echo "None of these packages are available: $*" >&2
+exit 1

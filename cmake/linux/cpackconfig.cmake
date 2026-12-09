@@ -25,6 +25,9 @@ if(OS_LINUX)
   set(CPACK_SET_DESTDIR TRUE)
   set(CPACK_DEBIAN_DEBUGINFO_PACKAGE TRUE)
   set(CPACK_DEBIAN_PACKAGE_MAINTAINER "${OBS_COMPANY_NAME}")
+  # 0.0.1 would sort below the official obs-studio package, and apt would
+  # replace this fork on the next upgrade. Epoch 1 keeps the fork installed.
+  set(CPACK_DEBIAN_PACKAGE_EPOCH 1)
 elseif(OS_FREEBSD)
   set(CPACK_GENERATOR "FREEBSD")
 

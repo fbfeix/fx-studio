@@ -62,6 +62,11 @@ popd
 
 log_group 'Installing obs-studio build dependencies from apt...'
 
+local qt_svg_dev
+local freetype_dev
+qt_svg_dev="$(${SCRIPT_HOME}/first-package libqt6svg6-dev qt6-svg-dev)"
+freetype_dev="$(${SCRIPT_HOME}/first-package libfreetype6-dev libfreetype-dev)"
+
 sudo apt-get install -y --no-install-recommends \
   build-essential libglib2.0-dev \
   extra-cmake-modules lsb-release dh-cmake \
@@ -85,12 +90,12 @@ sudo apt-get install -y --no-install-recommends \
   libxcb-composite0-dev libxinerama-dev libxcb1-dev libx11-xcb-dev libxcb-xfixes0-dev \
   swig libcmocka-dev libxss-dev libglvnd-dev \
   libxkbcommon-dev libatk1.0-dev libatk-bridge2.0-dev libxcomposite-dev libxdamage-dev \
-  libasound2-dev libfdk-aac-dev libfontconfig-dev libfreetype6-dev libjack-jackd2-dev \
+  libasound2-dev libfdk-aac-dev libfontconfig-dev ${freetype_dev} libjack-jackd2-dev \
   libpulse-dev libsndio-dev libspeexdsp-dev libudev-dev libv4l-dev libva-dev libvlc-dev \
   libpci-dev libdrm-dev \
   nlohmann-json3-dev libwebsocketpp-dev libasio-dev libqrcodegencpp-dev \
   libffmpeg-nvenc-dev librist-dev libsrt-openssl-dev \
-  qt6-base-dev libqt6svg6-dev qt6-base-private-dev \
+  qt6-base-dev ${qt_svg_dev} qt6-base-private-dev \
   libvpl-dev libvpl2
 
 log_group 'Setting up Steinberg VST3 SDK...'
