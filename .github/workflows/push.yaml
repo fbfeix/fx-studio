@@ -97,6 +97,21 @@ jobs:
           runSchemaChecks: true
           runServiceChecks: false
 
+  droidcam-connect:
+    name: DroidCam connect
+    if: github.ref_name == 'master'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - name: Fetch DroidCam sources
+        run: git submodule update --init plugins/third-party/droidcam-obs
+
+      - name: Refused connect must not look open
+        run: bash test/droidcam/test-connect.sh
+
   update-documentation:
     name: Update Documentation 📖
     if: github.repository_owner == 'obsproject' && (github.ref_name == 'master' || github.ref_type == 'tag')
