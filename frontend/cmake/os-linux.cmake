@@ -2,10 +2,17 @@ target_sources(
   obs-studio
   PRIVATE
     utility/CrashHandler_Linux.cpp
+    utility/LinuxUpdate.cpp
+    utility/LinuxUpdateCheck.cpp
     utility/NativeEventFilter.cpp
     utility/platform-x11.cpp
     utility/system-info-posix.cpp
 )
+
+if(NOT DEFINED OBS_COMMIT)
+  set(OBS_COMMIT "")
+endif()
+set_source_files_properties(utility/LinuxUpdateCheck.cpp PROPERTIES COMPILE_DEFINITIONS OBS_COMMIT="${OBS_COMMIT}")
 target_compile_definitions(
   obs-studio
   PRIVATE OBS_INSTALL_PREFIX="${OBS_INSTALL_PREFIX}" $<$<BOOL:${ENABLE_PORTABLE_CONFIG}>:ENABLE_PORTABLE_CONFIG>

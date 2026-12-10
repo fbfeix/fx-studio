@@ -669,6 +669,7 @@ public slots:
 
 public:
 	void ResetUI();
+	void SetCheckForUpdatesEnabled(bool enabled);
 
 	void CreateInteractionWindow(obs_source_t *source);
 	void CreateFiltersWindow(obs_source_t *source);

@@ -75,9 +75,24 @@ elseif(OBS_BETA GREATER 0)
   )
 endif()
 
+# The package version stays 0.0.1, so a running build is identified by its commit.
+if(NOT DEFINED OBS_COMMIT AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/.git")
+  execute_process(
+    COMMAND git rev-parse HEAD
+    OUTPUT_VARIABLE OBS_COMMIT
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+    RESULT_VARIABLE _obs_commit_result
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+  )
+  if(NOT _obs_commit_result EQUAL 0)
+    set(OBS_COMMIT "")
+  endif()
+endif()
+
 unset(_obs_default_version)
 unset(_obs_version)
 unset(_obs_version_canonical)
 unset(_obs_release_candidate)
 unset(_obs_beta)
 unset(_obs_version_result)
+unset(_obs_commit_result)

@@ -24,6 +24,9 @@
 #ifdef _WIN32
 #include <utility/AutoUpdateThread.hpp>
 #endif
+#ifdef __linux__
+#include <utility/LinuxUpdateCheck.hpp>
+#endif
 #ifdef ENABLE_SPARKLE_UPDATER
 #include <utility/MacUpdateThread.hpp>
 #include <utility/OBSSparkle.hpp>
@@ -197,6 +200,14 @@ void OBSBasic::TimedCheckForUpdates()
 	if (secs > UPDATE_CHECK_INTERVAL) {
 		CheckForUpdates(false);
 	}
+#elif defined(__linux__)
+	/* One day. The Windows interval above stays at four days. */
+	const long long linuxUpdateInterval = 60LL * 60 * 24;
+	long long lastUpdate = config_get_int(App()->GetAppConfig(), "General", "LastUpdateCheck");
+	long long now = (long long)time(nullptr);
+	if (now - lastUpdate > linuxUpdateInterval) {
+		CheckForUpdates(false);
+	}
 #endif
 }
 
@@ -222,9 +233,22 @@ void OBSBasic::CheckForUpdates(bool manualUpdate)
 	connect(mut, &MacUpdateThread::Result, this, &OBSBasic::MacBranchesFetched, Qt::QueuedConnection);
 	updateCheckThread.reset(mut);
 	updateCheckThread->start();
+#elif defined(__linux__)
+	RunLinuxUpdateCheck(this, manualUpdate);
 #else
 	UNUSED_PARAMETER(manualUpdate);
 #endif
+}
+
+void OBSBasic::SetCheckForUpdatesEnabled(bool enabled)
+{
+	if (!ui->actionCheckForUpdates) {
+		return;
+	}
+	if (enabled && App()->IsUpdaterDisabled()) {
+		enabled = false;
+	}
+	ui->actionCheckForUpdates->setEnabled(enabled);
 }
 
 void OBSBasic::MacBranchesFetched(const QString &branch, bool manualUpdate)

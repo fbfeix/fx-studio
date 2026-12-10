@@ -115,6 +115,23 @@ jobs:
           cmake --build "${RUNNER_TEMP}/droidcam-connect"
           ctest --test-dir "${RUNNER_TEMP}/droidcam-connect" --output-on-failure
 
+  linux-update:
+    name: Linux update
+    if: github.ref_name == 'master'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - name: Update decision and installer manifest
+        run: |
+          cmake -S test/update -B "${RUNNER_TEMP}/linux-update"
+          cmake --build "${RUNNER_TEMP}/linux-update"
+          ctest --test-dir "${RUNNER_TEMP}/linux-update" --output-on-failure
+          bash test/github/test-publish-installers.sh
+          python3 test/update/test-update-wiring.py
+
   update-documentation:
     name: Update Documentation 📖
     if: github.repository_owner == 'obsproject' && (github.ref_name == 'master' || github.ref_type == 'tag')

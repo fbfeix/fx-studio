@@ -3,6 +3,42 @@
 # With PUBLISH=1, replace the prerelease tagged "installer".
 set -euo pipefail
 
+# The app compares this file with its own commit. The package version does
+# not change, so apt cannot see a newer build without it.
+write_update_manifest() {
+  local dest=$1
+  local commit=${FX_UPDATE_COMMIT:-${GITHUB_SHA:-}}
+  local sha24=""
+  local sha26=""
+  if [[ ! ${commit} =~ ^[0-9a-fA-F]{40}$ ]]; then
+    commit=""
+  else
+    commit=$(printf '%s' "${commit}" | tr '[:upper:]' '[:lower:]')
+  fi
+  if [[ -f ${dest}/OBS-Studio-Ubuntu-24.04-x86_64.deb ]]; then
+    sha24=$(sha256sum "${dest}/OBS-Studio-Ubuntu-24.04-x86_64.deb" | awk 'NR==1 {print $1}')
+  fi
+  if [[ -f ${dest}/OBS-Studio-Ubuntu-26.04-x86_64.deb ]]; then
+    sha26=$(sha256sum "${dest}/OBS-Studio-Ubuntu-26.04-x86_64.deb" | awk 'NR==1 {print $1}')
+  fi
+  python3 - "${dest}/fx-studio-update.json" "${commit}" "${sha24}" "${sha26}" <<'PY'
+import json
+import sys
+
+path, commit, sha24, sha26 = sys.argv[1:]
+url24 = "https://github.com/fbfeix/fx-studio/releases/download/installer/OBS-Studio-Ubuntu-24.04-x86_64.deb"
+url26 = "https://github.com/fbfeix/fx-studio/releases/download/installer/OBS-Studio-Ubuntu-26.04-x86_64.deb"
+doc = {"commit": commit}
+if sha24:
+    doc["ubuntu-24.04"] = {"url": url24, "sha256": sha24}
+if sha26:
+    doc["ubuntu-26.04"] = {"url": url26, "sha256": sha26}
+with open(path, "w", encoding="utf-8") as handle:
+    json.dump(doc, handle, indent=2)
+    handle.write("\n")
+PY
+}
+
 collect_installers() {
   local src=$1
   local dest=$2
@@ -30,6 +66,7 @@ collect_installers() {
     echo 'no installer artifacts found' >&2
     return 1
   fi
+  write_update_manifest "${dest}"
 }
 
 publish_release() {
