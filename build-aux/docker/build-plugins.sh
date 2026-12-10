@@ -31,11 +31,15 @@ cmake_plugin obs-backgroundremoval \
   -DENABLE_FRONTEND_API=ON \
   -DENABLE_QT=ON
 
-# DroidCam (GPL-2.0), plain Makefile; built out of tree to keep the submodule clean.
+# DroidCam (GPL-2.0), plain Makefile; built from a copy so the submodule stays clean.
 # Its link line lists libraries before objects, so --as-needed must be disabled
 # ahead of them (LDD_DIRS precedes LDD_LIBS on that line).
+droid_src="$BUILD/droidcam-obs-src"
+rm -rf "$droid_src"
+cp -a "$SRC/droidcam-obs" "$droid_src"
+patch -d "$droid_src" -p1 --batch < "$(cd "$(dirname "$0")/.." && pwd)/patches/droidcam-connect-so-error.patch"
 mkdir -p "$BUILD/droidcam-obs"
-make -C "$SRC/droidcam-obs" -j"$JOBS" \
+make -C "$droid_src" -j"$JOBS" \
   BUILD_DIR="$BUILD/droidcam-obs" \
   LIBOBS_INCLUDES="$PREFIX/include/obs" \
   FFMPEG_INCLUDES=/usr/include/x86_64-linux-gnu \

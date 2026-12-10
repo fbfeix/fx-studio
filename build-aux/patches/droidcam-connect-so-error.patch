@@ -1,0 +1,66 @@
+diff --git a/src/net.cc b/src/net.cc
+index 8554040..12d9463 100644
+--- a/src/net.cc
++++ b/src/net.cc
+@@ -158,6 +158,9 @@ net_connect(struct addrinfo *addr, struct sockaddr* bind_saddr, uint16_t port) {
+     struct sockaddr* ai_addr = addr->ai_addr;
+     void *in_addr;
+     int rc;
++    int connected;
++    int so_error = 0;
++    socklen_t so_len = sizeof(so_error);
+ 
+     switch (ai_addr->sa_family) {
+         case AF_INET: {
+@@ -212,29 +215,35 @@ net_connect(struct addrinfo *addr, struct sockaddr* bind_saddr, uint16_t port) {
+         goto ERROR_OUT;
+     }
+ 
+-    connect(sock, addr->ai_addr, addr->ai_addrlen);
+-
++    connected = connect(sock, addr->ai_addr, addr->ai_addrlen);
++    if (connected != 0) {
+ #if _WIN32
+-    if (WSAGetLastError() != WSAEWOULDBLOCK)
+-        goto ERROR_OUT;
++        if (WSAGetLastError() != WSAEWOULDBLOCK)
++            goto ERROR_OUT;
+ #else
+-    if (errno != EAGAIN && errno != EWOULDBLOCK && errno != EINPROGRESS) {
+-        WSAErrno();
+-        elog("connect(): %s", strerror(errno));
+-        goto ERROR_OUT;
+-    }
++        if (errno != EAGAIN && errno != EWOULDBLOCK && errno != EINPROGRESS) {
++            WSAErrno();
++            elog("connect(): %s", strerror(errno));
++            goto ERROR_OUT;
++        }
+ #endif
+ 
+-    rc = select(sock+1, NULL, &set, NULL, &timeout);
+-    if (rc == 0)
+-        goto ERROR_OUT;
++        rc = select(sock + 1, NULL, &set, NULL, &timeout);
++        if (rc == 0)
++            goto ERROR_OUT;
+ 
+-    if (rc < 0) {
+-        WSAErrno();
+-        elog("connect failed: %s", strerror(errno));
+-        goto ERROR_OUT;
++        if (rc < 0) {
++            WSAErrno();
++            elog("connect failed: %s", strerror(errno));
++            goto ERROR_OUT;
++        }
+     }
+ 
++    // A refused connect still wakes select. Without SO_ERROR the socket
++    // looks open and the video thread reports send(/video) failed.
++    if (getsockopt(sock, SOL_SOCKET, SO_ERROR, (char *)&so_error, &so_len) < 0 || so_error != 0)
++        goto ERROR_OUT;
++
+     if (!set_nonblock(sock, 0)) {
+     ERROR_OUT:
+         net_close(sock);
