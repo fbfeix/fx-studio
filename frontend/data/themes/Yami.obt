@@ -1104,13 +1104,12 @@ OBSDock QScrollBar:vertical {
 }
 
 /* Source Context Bar
- * The row used the window color, and disabled Eigenschaften / Filter
- * buttons used it too, so the row disappeared into the preview.
+ * Disabled Eigenschaften / Filter text used the muted grey and
+ * disappeared. The label stays light; the row has no extra frame.
  */
 
 #contextContainer {
     background-color: var(--grey5);
-    border: 1px solid var(--white5);
     margin-top: 4px;
     border-radius: var(--border_radius);
 }
@@ -1119,22 +1118,12 @@ OBSDock QScrollBar:vertical {
     padding-left: 12px;
     padding-right: 12px;
     background-color: var(--grey4);
-    border: 1px solid var(--white4);
     color: var(--white1);
 }
 
 #contextContainer QPushButton:disabled {
     background-color: var(--grey4);
-    border: 1px solid var(--white4);
     color: var(--white2);
-}
-
-#contextContainer QFrame[frameShape="5"] {
-    border: none;
-    background-color: var(--white4);
-    margin-top: 4px;
-    margin-bottom: 4px;
-    max-width: 1px;
 }
 
 QPushButton#sourcePropertiesButton {
@@ -1469,24 +1458,6 @@ QDoubleSpinBox::down-arrow {
 
 #controlsFrame QPushButton {
     margin: var(--spacing_base) var(--spacing_small);
-    border: 1px solid var(--white5);
-}
-
-/* Scene transitions and controls sit side by side. Their title and
- * frame used the same grey as the body, so the two docks had no edge.
- */
-#controlsDock::title,
-#transitionsDock::title {
-    background-color: var(--grey4);
-    border: 1px solid var(--white5);
-    color: var(--white1);
-}
-
-#controlsDock > QWidget,
-#transitionsDock > QWidget {
-    background-color: var(--bg_base);
-    border: 1px solid var(--white5);
-    border-top: none;
 }
 
 #streamButton,

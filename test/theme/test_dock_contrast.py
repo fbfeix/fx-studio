@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Contrast of the source bar and the two bottom docks in the Yami theme.
+"""The properties label stays readable without a gray frame.
 
-The properties row sits on the window color, and a disabled Eigenschaften
-button uses that same color, so the row disappears. Scene transitions and
-controls need an edge that stays visible on the dock body.
+Disabled Eigenschaften text has to stay light. The context bar, its
+buttons, and the two bottom docks must not grow a light border.
 """
 
 import re
@@ -11,7 +10,6 @@ import sys
 from pathlib import Path
 
 THEME = Path(__file__).resolve().parents[2] / "frontend" / "data" / "themes" / "Yami.obt"
-MIN_EDGE = 3.0
 MIN_TEXT = 4.5
 
 
@@ -110,12 +108,20 @@ def rule(parsed, selector):
     return None
 
 
-def require_edge(label, edge, surface, minimum=MIN_EDGE):
-    if edge is None or surface is None:
+def forbid_frame(label, body):
+    if body is None:
+        return
+    border = declaration(body, "border")
+    if border and border not in ("none", "0", "0px"):
+        raise SystemExit(f"{label}: gray frame still set ({border})")
+
+
+def require_text(label, ink, surface):
+    if ink is None or surface is None:
         raise SystemExit(f"{label}: missing color")
-    ratio = contrast(edge, surface)
-    if ratio < minimum:
-        raise SystemExit(f"{label}: contrast {ratio:.2f} is below {minimum:.1f} ({edge} on {surface})")
+    ratio = contrast(ink, surface)
+    if ratio < MIN_TEXT:
+        raise SystemExit(f"{label}: contrast {ratio:.2f} is below {MIN_TEXT:.1f} ({ink} on {surface})")
     print(f"{label}: {ratio:.2f}")
 
 
@@ -124,33 +130,32 @@ def main():
     variables = theme_vars(text)
     parsed = blocks(text)
     window = color_of("var(--bg_window)", variables)
-    base = color_of("var(--bg_base)", variables)
 
     bar = rule(parsed, "#contextContainer")
-    bar_bg = color_of(declaration(bar, "background-color"), variables) if bar else None
-    bar_edge = color_of(declaration(bar, "border"), variables) if bar else None
-    require_edge("context bar edge", bar_edge, window)
+    if bar is None:
+        raise SystemExit("context bar rule missing")
+    forbid_frame("context bar", bar)
+    bar_bg = color_of(declaration(bar, "background-color"), variables)
+    if bar_bg is None or bar_bg == window:
+        raise SystemExit("context bar still uses the window color")
 
+    buttons = rule(parsed, "#contextContainer QPushButton")
+    forbid_frame("Eigenschaften button", buttons)
     disabled = rule(parsed, "#contextContainer QPushButton:disabled")
+    forbid_frame("disabled Eigenschaften button", disabled)
     text_color = color_of(declaration(disabled, "color"), variables) if disabled else None
     button_bg = color_of(declaration(disabled, "background-color"), variables) if disabled else None
-    button_edge = color_of(declaration(disabled, "border"), variables) if disabled else None
-    require_edge("Eigenschaften text", text_color, button_bg, MIN_TEXT)
-    require_edge("Eigenschaften edge", button_edge, bar_bg)
+    require_text("Eigenschaften text", text_color, button_bg)
 
-    separator = rule(parsed, '#contextContainer QFrame[frameShape="5"]')
-    separator_color = color_of(declaration(separator, "background-color"), variables) if separator else None
-    require_edge("context separator", separator_color, bar_bg)
+    if rule(parsed, '#contextContainer QFrame[frameShape="5"]') is not None:
+        raise SystemExit("context bar still draws its own separator")
 
     for dock in ("#controlsDock", "#transitionsDock"):
-        title = rule(parsed, f"{dock}::title")
-        body = rule(parsed, f"{dock} > QWidget")
-        title_edge = color_of(declaration(title, "border"), variables) if title else None
-        body_bg = color_of(declaration(body, "background-color"), variables) if body else None
-        body_edge = color_of(declaration(body, "border"), variables) if body else None
-        surface = body_bg or base
-        require_edge(f"{dock} title", title_edge, surface)
-        require_edge(f"{dock} frame", body_edge, surface)
+        if rule(parsed, f"{dock}::title") is not None or rule(parsed, f"{dock} > QWidget") is not None:
+            raise SystemExit(f"{dock} still has its own frame")
+
+    controls = rule(parsed, "#controlsFrame QPushButton")
+    forbid_frame("control buttons", controls)
 
     return 0
 
