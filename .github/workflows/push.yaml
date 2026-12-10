@@ -110,7 +110,10 @@ jobs:
         run: git submodule update --init plugins/third-party/droidcam-obs
 
       - name: Refused connect must not look open
-        run: bash test/droidcam/test-connect.sh
+        run: |
+          cmake -S test/droidcam -B "${RUNNER_TEMP}/droidcam-connect"
+          cmake --build "${RUNNER_TEMP}/droidcam-connect"
+          ctest --test-dir "${RUNNER_TEMP}/droidcam-connect" --output-on-failure
 
   update-documentation:
     name: Update Documentation 📖
