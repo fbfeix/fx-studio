@@ -68,7 +68,6 @@ signals:
 	void VirtualCamButtonClicked();
 	void VirtualCamConfigButtonClicked();
 	void StudioModeButtonClicked();
-	void SettingsButtonClicked();
 
 	void StartStreamMenuActionClicked();
 	void StopStreamMenuActionClicked();
