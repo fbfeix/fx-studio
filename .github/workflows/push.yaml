@@ -28,7 +28,7 @@ jobs:
 
   publish-installers:
     name: Publish Installers 📦
-    if: github.ref == 'refs/heads/master' && github.repository_owner != 'obsproject' && needs.build-project.result == 'success'
+    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v') && github.repository_owner != 'obsproject' && needs.build-project.result == 'success'
     needs: build-project
     runs-on: ubuntu-26.04
     permissions:

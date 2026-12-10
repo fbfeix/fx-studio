@@ -42,6 +42,7 @@ class LinuxUpdateCheck : public QObject {
 	QFile file;
 	QCryptographicHash hash{QCryptographicHash::Sha256};
 	LinuxPackage offer;
+	std::string releaseTag;
 	QString partialPath;
 	QString finalPath;
 	qint64 received = 0;
@@ -343,6 +344,52 @@ class LinuxUpdateCheck : public QObject {
 		StartDownload();
 	}
 
+	void GetCapped(const QString &url, void (LinuxUpdateCheck::*done)())
+	{
+		reply = network->get(RequestFor(url));
+		connect(reply, &QNetworkReply::downloadProgress, this, [this](qint64 got, qint64) {
+			if (got > kManifestLimit && reply) {
+				reply->abort();
+			}
+		});
+		connect(reply, &QNetworkReply::finished, this, [this, done] { (this->*done)(); });
+	}
+
+	/* releases/latest names the stable tag. The manifest URL is built from
+	 * that tag. URLs in the API document are not followed.
+	 */
+	void LatestFinished()
+	{
+		if (settled) {
+			return;
+		}
+		QByteArray body = reply ? reply->readAll() : QByteArray();
+		const auto error = reply ? reply->error() : QNetworkReply::OperationCanceledError;
+		QByteArray errorText = reply ? reply->errorString().toUtf8() : QByteArray();
+		ReleaseReply(false);
+		if (stopped || main->isClosing()) {
+			QuietFinish();
+			return;
+		}
+		if (error != QNetworkReply::NoError || body.size() > kManifestLimit) {
+			blog(LOG_WARNING, "Linux update release: %s", errorText.constData());
+			Fail("release lookup failed", false);
+			return;
+		}
+		const auto tag = LinuxUpdateTagFromLatestRelease(std::string(body.constData(), (size_t)body.size()));
+		if (!tag) {
+			Fail("release tag rejected", false);
+			return;
+		}
+		releaseTag = *tag;
+		const std::string manifestUrl = LinuxUpdateManifestUrl(releaseTag);
+		if (manifestUrl.empty()) {
+			Fail("release tag rejected", false);
+			return;
+		}
+		GetCapped(QString::fromStdString(manifestUrl), &LinuxUpdateCheck::ManifestFinished);
+	}
+
 	void ManifestFinished()
 	{
 		if (settled) {
@@ -373,7 +420,7 @@ class LinuxUpdateCheck : public QObject {
 			releaseText = releaseFile.readAll().toStdString();
 		}
 		const std::string ubuntu = UbuntuVersionFromOsRelease(releaseText);
-		const LinuxUpdateStatus status = DecideLinuxUpdate(*parsed, OBS_COMMIT, ubuntu, &offer);
+		const LinuxUpdateStatus status = DecideLinuxUpdate(*parsed, OBS_COMMIT, ubuntu, releaseTag, &offer);
 		if (status == LinuxUpdateStatus::Invalid) {
 			Fail("update offer rejected", false);
 			return;
@@ -411,13 +458,7 @@ public:
 		if (manual) {
 			ShowBusy(QTStr("Update.Checking"), true);
 		}
-		reply = network->get(RequestFor(QString::fromUtf8(kLinuxUpdateManifestUrl)));
-		connect(reply, &QNetworkReply::downloadProgress, this, [this](qint64 got, qint64) {
-			if (got > kManifestLimit && reply) {
-				reply->abort();
-			}
-		});
-		connect(reply, &QNetworkReply::finished, this, [this] { ManifestFinished(); });
+		GetCapped(QString::fromUtf8(kLinuxUpdateLatestUrl), &LinuxUpdateCheck::LatestFinished);
 	}
 };
 

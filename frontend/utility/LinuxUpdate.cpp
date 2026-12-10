@@ -52,7 +52,185 @@ struct Cursor {
 		++index;
 		return true;
 	}
+
+	bool SkipString()
+	{
+		Skip();
+		if (index >= text.size() || text[index] != '"') {
+			ok = false;
+			return false;
+		}
+		++index;
+		while (index < text.size() && text[index] != '"') {
+			const unsigned char ch = static_cast<unsigned char>(text[index]);
+			if (ch < 0x20) {
+				ok = false;
+				return false;
+			}
+			if (text[index] == '\\') {
+				++index;
+				if (index >= text.size()) {
+					ok = false;
+					return false;
+				}
+				if (text[index] == 'u') {
+					++index;
+					for (int hex = 0; hex < 4; ++hex) {
+						if (index >= text.size() ||
+						    !std::isxdigit(static_cast<unsigned char>(text[index]))) {
+							ok = false;
+							return false;
+						}
+						++index;
+					}
+					continue;
+				}
+				++index;
+				continue;
+			}
+			++index;
+		}
+		if (index >= text.size() || text[index] != '"') {
+			ok = false;
+			return false;
+		}
+		++index;
+		return true;
+	}
+
+	bool SkipNumber()
+	{
+		Skip();
+		if (index < text.size() && text[index] == '-') {
+			++index;
+		}
+		if (index >= text.size() || !std::isdigit(static_cast<unsigned char>(text[index]))) {
+			ok = false;
+			return false;
+		}
+		while (index < text.size() && std::isdigit(static_cast<unsigned char>(text[index]))) {
+			++index;
+		}
+		if (index < text.size() && text[index] == '.') {
+			++index;
+			if (index >= text.size() || !std::isdigit(static_cast<unsigned char>(text[index]))) {
+				ok = false;
+				return false;
+			}
+			while (index < text.size() && std::isdigit(static_cast<unsigned char>(text[index]))) {
+				++index;
+			}
+		}
+		if (index < text.size() && (text[index] == 'e' || text[index] == 'E')) {
+			++index;
+			if (index < text.size() && (text[index] == '+' || text[index] == '-')) {
+				++index;
+			}
+			if (index >= text.size() || !std::isdigit(static_cast<unsigned char>(text[index]))) {
+				ok = false;
+				return false;
+			}
+			while (index < text.size() && std::isdigit(static_cast<unsigned char>(text[index]))) {
+				++index;
+			}
+		}
+		return true;
+	}
+
+	bool AtWord(const char *word, size_t length) const
+	{
+		if (text.compare(index, length, word) != 0) {
+			return false;
+		}
+		if (index + length < text.size() && std::isalnum(static_cast<unsigned char>(text[index + length]))) {
+			return false;
+		}
+		return true;
+	}
+
+	bool SkipLiteral()
+	{
+		Skip();
+		if (AtWord("true", 4)) {
+			index += 4;
+			return true;
+		}
+		if (AtWord("false", 5)) {
+			index += 5;
+			return true;
+		}
+		if (AtWord("null", 4)) {
+			index += 4;
+			return true;
+		}
+		ok = false;
+		return false;
+	}
+
+	bool SkipValue(int depth);
+	bool SkipContainer(char open, char close, int depth);
 };
+
+bool Cursor::SkipValue(int depth)
+{
+	if (depth > 8) {
+		ok = false;
+		return false;
+	}
+	Skip();
+	if (index >= text.size()) {
+		ok = false;
+		return false;
+	}
+	const char ch = text[index];
+	if (ch == '"') {
+		return SkipString();
+	}
+	if (ch == '{') {
+		return SkipContainer('{', '}', depth + 1);
+	}
+	if (ch == '[') {
+		return SkipContainer('[', ']', depth + 1);
+	}
+	if (ch == 't' || ch == 'f' || ch == 'n') {
+		return SkipLiteral();
+	}
+	if (ch == '-' || std::isdigit(static_cast<unsigned char>(ch))) {
+		return SkipNumber();
+	}
+	ok = false;
+	return false;
+}
+
+bool Cursor::SkipContainer(char open, char close, int depth)
+{
+	if (!Eat(open)) {
+		return false;
+	}
+	Skip();
+	if (index < text.size() && text[index] == close) {
+		++index;
+		return true;
+	}
+	while (ok) {
+		if (open == '{') {
+			std::string ignored;
+			if (!ParseString(ignored) || !Eat(':')) {
+				return false;
+			}
+		}
+		if (!SkipValue(depth)) {
+			return false;
+		}
+		Skip();
+		if (index < text.size() && text[index] == ',') {
+			++index;
+			continue;
+		}
+		break;
+	}
+	return Eat(close);
+}
 
 bool IsHex(const std::string &value, size_t length)
 {
@@ -144,7 +322,101 @@ bool PathSegmentsOk(const std::string &path)
 	return true;
 }
 
+bool TakeDigits(const std::string &tag, size_t &index)
+{
+	if (index >= tag.size() || !std::isdigit(static_cast<unsigned char>(tag[index]))) {
+		return false;
+	}
+	while (index < tag.size() && std::isdigit(static_cast<unsigned char>(tag[index]))) {
+		++index;
+	}
+	return true;
+}
+
+bool IsVersionTag(const std::string &tag)
+{
+	if (tag.size() < 6 || tag[0] != 'v') {
+		return false;
+	}
+	size_t index = 1;
+	if (!TakeDigits(tag, index) || index >= tag.size() || tag[index] != '.') {
+		return false;
+	}
+	++index;
+	if (!TakeDigits(tag, index) || index >= tag.size() || tag[index] != '.') {
+		return false;
+	}
+	++index;
+	return TakeDigits(tag, index) && index == tag.size();
+}
+
 } // namespace
+
+std::string LinuxUpdateManifestUrl(const std::string &tag)
+{
+	if (!IsVersionTag(tag)) {
+		return {};
+	}
+	return std::string("https://github.com/fbfeix/fx-studio/releases/download/") + tag + "/fx-studio-update.json";
+}
+
+std::string LinuxUpdatePackageUrl(const std::string &tag, const std::string &ubuntuVersion)
+{
+	if (!IsVersionTag(tag)) {
+		return {};
+	}
+	const char *name = nullptr;
+	if (ubuntuVersion == "24.04") {
+		name = "OBS-Studio-Ubuntu-24.04-x86_64.deb";
+	} else if (ubuntuVersion == "26.04") {
+		name = "OBS-Studio-Ubuntu-26.04-x86_64.deb";
+	} else {
+		return {};
+	}
+	return std::string("https://github.com/fbfeix/fx-studio/releases/download/") + tag + "/" + name;
+}
+
+std::optional<std::string> LinuxUpdateTagFromLatestRelease(const std::string &text)
+{
+	Cursor cursor{text};
+	if (!cursor.Eat('{')) {
+		return std::nullopt;
+	}
+	bool seen = false;
+	std::string tag;
+	cursor.Skip();
+	if (cursor.index < cursor.text.size() && cursor.text[cursor.index] == '}') {
+		return std::nullopt;
+	}
+	while (cursor.ok) {
+		std::string key;
+		if (!cursor.ParseString(key) || !cursor.Eat(':')) {
+			return std::nullopt;
+		}
+		if (key == "tag_name") {
+			if (seen || !cursor.ParseString(tag)) {
+				return std::nullopt;
+			}
+			seen = true;
+		} else if (!cursor.SkipValue(0)) {
+			return std::nullopt;
+		}
+		cursor.Skip();
+		if (cursor.index < cursor.text.size() && cursor.text[cursor.index] == ',') {
+			++cursor.index;
+			continue;
+		}
+		break;
+	}
+	if (!cursor.Eat('}')) {
+		return std::nullopt;
+	}
+	cursor.Skip();
+	if (!cursor.ok || cursor.index != cursor.text.size() || !seen || !IsVersionTag(tag)) {
+		return std::nullopt;
+	}
+	return tag;
+}
 
 std::optional<LinuxUpdateManifest> ParseLinuxUpdateManifest(const std::string &text)
 {
@@ -211,23 +483,22 @@ std::optional<LinuxUpdateManifest> ParseLinuxUpdateManifest(const std::string &t
 }
 
 LinuxUpdateStatus DecideLinuxUpdate(const LinuxUpdateManifest &manifest, const std::string &localCommit,
-				    const std::string &ubuntuVersion, LinuxPackage *offer)
+				    const std::string &ubuntuVersion, const std::string &releaseTag,
+				    LinuxPackage *offer)
 {
 	if (!IsHex(manifest.commit, 40) || !IsHex(localCommit, 40) || offer == nullptr) {
 		return LinuxUpdateStatus::Invalid;
 	}
 	const LinuxPackage *package = nullptr;
-	const char *expectedUrl = nullptr;
 	if (ubuntuVersion == "24.04") {
 		package = &manifest.ubuntu2404;
-		expectedUrl = kLinuxUpdateUbuntu2404Url;
 	} else if (ubuntuVersion == "26.04") {
 		package = &manifest.ubuntu2604;
-		expectedUrl = kLinuxUpdateUbuntu2604Url;
 	} else {
 		return LinuxUpdateStatus::Invalid;
 	}
-	if (package->url != expectedUrl || !IsHex(package->sha256, 64)) {
+	const std::string expectedUrl = LinuxUpdatePackageUrl(releaseTag, ubuntuVersion);
+	if (expectedUrl.empty() || package->url != expectedUrl || !IsHex(package->sha256, 64)) {
 		return LinuxUpdateStatus::Invalid;
 	}
 	if (Lower(localCommit) == manifest.commit) {

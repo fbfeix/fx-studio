@@ -24,7 +24,36 @@ echo ddeb26 > "${src}/obs-studio-ubuntu-26.04-x86_64-abc123def-dbgsym/obs-studio
 echo apple > "${src}/obs-studio-macos-arm64-abc123def/obs-studio-0.0.0-macos-apple.dmg"
 echo intel > "${src}/obs-studio-macos-x86_64-abc123def/obs-studio-0.0.0-macos-intel.dmg"
 
+export FX_RELEASE_TAG=v1.2.3
 export FX_UPDATE_COMMIT=0123456789abcdef0123456789abcdef01234567
+
+refuse_tag() {
+  local tag=$1
+  local slug=${tag//[^A-Za-z0-9._-]/_}
+  local dir="${work}/refuse-${slug}"
+  local dest="${work}/refuse-${slug}-out"
+  mkdir -p "${dir}/obs-studio-ubuntu-24.04-x86_64-abc"
+  echo deb > "${dir}/obs-studio-ubuntu-24.04-x86_64-abc/obs-studio-0.0.1-x86_64-ubuntu-gnu.deb"
+  if FX_RELEASE_TAG="${tag}" bash "${script}" "${dir}" "${dest}"; then
+    echo "tag ${tag} should be refused" >&2
+    exit 1
+  fi
+  if [[ -e ${dest}/fx-studio-update.json ]]; then
+    echo "tag ${tag} wrote a manifest" >&2
+    exit 1
+  fi
+}
+refuse_tag installer
+refuse_tag v1.2
+refuse_tag v1.2.3-rc.1
+refuse_tag '../v1.2.3'
+refuse_tag v1a2b3
+if env -u FX_RELEASE_TAG -u GITHUB_REF_NAME bash "${script}" "${work}/refuse-v1.2" "${work}/missing-tag-out"; then
+  echo 'missing tag should be refused' >&2
+  exit 1
+fi
+[[ ! -e ${work}/missing-tag-out/fx-studio-update.json ]]
+
 bash "${script}" "${src}" "${out}"
 
 [[ $(cat "${out}/OBS-Studio-Ubuntu-24.04-x86_64.deb") == deb24 ]]
@@ -34,21 +63,8 @@ bash "${script}" "${src}" "${out}"
 [[ ! -e "${out}/OBS-Studio-Ubuntu-24.04-x86_64-dbgsym.ddeb" ]]
 [[ ! -e "${out}/OBS-Studio-Ubuntu-26.04-x86_64-dbgsym.ddeb" ]]
 
-url24=$(python3 - "${root}/frontend/utility/LinuxUpdate.hpp" <<'PY'
-import re, sys
-text = open(sys.argv[1], encoding="utf-8").read()
-match = re.search(r'kLinuxUpdateUbuntu2404Url\s*=\s*"([^"]+)"', text)
-print(match.group(1) if match else "")
-PY
-)
-url26=$(python3 - "${root}/frontend/utility/LinuxUpdate.hpp" <<'PY'
-import re, sys
-text = open(sys.argv[1], encoding="utf-8").read()
-match = re.search(r'kLinuxUpdateUbuntu2604Url\s*=\s*"([^"]+)"', text)
-print(match.group(1) if match else "")
-PY
-)
-[[ -n ${url24} && -n ${url26} ]]
+url24="https://github.com/fbfeix/fx-studio/releases/download/v1.2.3/OBS-Studio-Ubuntu-24.04-x86_64.deb"
+url26="https://github.com/fbfeix/fx-studio/releases/download/v1.2.3/OBS-Studio-Ubuntu-26.04-x86_64.deb"
 python3 - "${out}/fx-studio-update.json" "${url24}" "${url26}" "${out}/OBS-Studio-Ubuntu-24.04-x86_64.deb" \
 	"${out}/OBS-Studio-Ubuntu-26.04-x86_64.deb" <<'PY'
 import hashlib, json, sys
@@ -79,6 +95,10 @@ if doc["commit"] != "0123456789abcdef0123456789abcdef01234567":
     raise SystemExit("ubuntu-only commit")
 if "ubuntu-24.04" not in doc or "ubuntu-26.04" in doc:
     raise SystemExit("ubuntu-only packages")
+if doc["ubuntu-24.04"]["url"] != "https://github.com/fbfeix/fx-studio/releases/download/v1.2.3/OBS-Studio-Ubuntu-24.04-x86_64.deb":
+    raise SystemExit("ubuntu-only url")
+if "installer" in doc["ubuntu-24.04"]["url"]:
+    raise SystemExit("ubuntu-only installer url")
 PY
 
 bad="${work}/bad"

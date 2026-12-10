@@ -26,7 +26,9 @@ def main():
 
     check = read("frontend/utility/LinuxUpdateCheck.cpp")
     for token in (
-        "kLinuxUpdateManifestUrl",
+        "kLinuxUpdateLatestUrl",
+        "LinuxUpdateTagFromLatestRelease",
+        "LinuxUpdateManifestUrl",
         "LinuxUpdateInstallArgv",
         "64 * 1024",
         "512LL * 1024 * 1024",
@@ -37,8 +39,14 @@ def main():
     ):
         if token not in check:
             raise SystemExit(f"update check missing {token}")
-    if "obsproject.com" in check:
-        raise SystemExit("linux updater points at official OBS")
+    if "obsproject.com" in check or "download/installer" in check:
+        raise SystemExit("linux updater points at official OBS or the installer tag")
+
+    header = read("frontend/utility/LinuxUpdate.hpp")
+    if "api.github.com/repos/fbfeix/fx-studio/releases/latest" not in header:
+        raise SystemExit("latest release url missing")
+    if "download/installer" in header:
+        raise SystemExit("header still pins the installer tag")
 
     version = read("cmake/common/versionconfig.cmake")
     if "NOT DEFINED OBS_COMMIT" not in version or "git rev-parse HEAD" not in version:
@@ -53,6 +61,18 @@ def main():
     workflow = read(".github/workflows/push.yaml")
     if "test/update" not in workflow or "test/github/test-publish-installers.sh" not in workflow:
         raise SystemExit("update checks are not on master")
+    publish = workflow.split("  publish-installers:\n", 1)[1].split("\n  compatibility-validation:", 1)[0]
+    if "refs/heads/master" in publish:
+        raise SystemExit("publish installers still runs on master")
+    if "github.ref_type == 'tag'" not in publish:
+        raise SystemExit("publish installers is not limited to a tag")
+
+    script = read(".github/scripts/publish-installers.sh")
+    for forbidden in ("local tag=installer", "--cleanup-tag", "--prerelease"):
+        if forbidden in script:
+            raise SystemExit(f"publish still replaces the installer prerelease ({forbidden})")
+    if "FX_RELEASE_TAG" not in script and "GITHUB_REF_NAME" not in script:
+        raise SystemExit("publish has no version tag")
 
     keys = [
         "Update.Available.Title",
