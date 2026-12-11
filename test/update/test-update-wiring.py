@@ -61,6 +61,8 @@ def main():
     workflow = read(".github/workflows/push.yaml")
     if "test/update" not in workflow or "test/github/test-publish-installers.sh" not in workflow:
         raise SystemExit("update checks are not on master")
+    if "test/github/test-macos-tag-build.py" not in workflow:
+        raise SystemExit("macos tag check is not on master")
     publish = workflow.split("  publish-installers:\n", 1)[1].split("\n  compatibility-validation:", 1)[0]
     if "refs/heads/master" in publish:
         raise SystemExit("publish installers still runs on master")

@@ -130,6 +130,7 @@ jobs:
           cmake --build "${RUNNER_TEMP}/linux-update"
           ctest --test-dir "${RUNNER_TEMP}/linux-update" --output-on-failure
           bash test/github/test-publish-installers.sh
+          python3 test/github/test-macos-tag-build.py
           python3 test/update/test-update-wiring.py
 
   update-documentation:
