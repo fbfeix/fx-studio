@@ -150,6 +150,33 @@ def main():
     if rule(parsed, '#contextContainer QFrame[frameShape="5"]') is not None:
         raise SystemExit("context bar still draws its own separator")
 
+    for edge in ("margin-top", "margin-bottom"):
+        margin = declaration(buttons, edge) if buttons else None
+        if margin not in ("0", "0px"):
+            raise SystemExit(f"context buttons are still clipped vertically ({edge}={margin})")
+
+    def min_width(selector):
+        body = rule(parsed, selector)
+        value = declaration(body, "min-width") if body else None
+        if value is None or not value.endswith("px"):
+            raise SystemExit(f"{selector} has no fixed minimum width")
+        return int(value[:-2])
+
+    if min_width("QPushButton#sourcePropertiesButton") < 150:
+        raise SystemExit("Eigenschaften is still cut off")
+    if min_width("QPushButton#sourceFiltersButton") < 90:
+        raise SystemExit("Filter is still cut off")
+    properties_icon = declaration(rule(parsed, "QPushButton#sourcePropertiesButton"), "icon-size")
+    if properties_icon != "16px":
+        raise SystemExit("Eigenschaften icon still covers the label")
+
+    close_button = rule(parsed, "QDockWidget::close-button")
+    float_button = rule(parsed, "QDockWidget::float-button")
+    if close_button is None or float_button is None or close_button == float_button:
+        raise SystemExit("dock close and float icons still share one box")
+    if declaration(close_button, "right") != "2px" or declaration(float_button, "right") != "24px":
+        raise SystemExit("dock close and float icons still sit on each other")
+
     for dock in ("#controlsDock", "#transitionsDock"):
         if rule(parsed, f"{dock}::title") is not None or rule(parsed, f"{dock} > QWidget") is not None:
             raise SystemExit(f"{dock} still has its own frame")

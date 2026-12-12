@@ -936,16 +936,40 @@ QDockWidget::title {
     border-top-right-radius: var(--border_radius);
 }
 
-QDockWidget::close-button,
-QDockWidget::float-button {
+QDockWidget::close-button {
+    subcontrol-origin: margin;
+    subcontrol-position: top right;
+    position: absolute;
+    top: 3px;
+    right: 2px;
     border: none;
     border-radius: var(--border_radius);
     background: transparent;
-    margin-right: 1px;
-    min-width: var(--icon_base);
-    min-height: var(--icon_base);
-    icon-size: var(--icon_base);
-    padding: var(--padding_base);
+    margin: 0px;
+    width: 16px;
+    height: 16px;
+    min-width: 16px;
+    min-height: 16px;
+    icon-size: 12px;
+    padding: 0px;
+}
+
+QDockWidget::float-button {
+    subcontrol-origin: margin;
+    subcontrol-position: top right;
+    position: absolute;
+    top: 3px;
+    right: 24px;
+    border: none;
+    border-radius: var(--border_radius);
+    background: transparent;
+    margin: 0px;
+    width: 16px;
+    height: 16px;
+    min-width: 16px;
+    min-height: 16px;
+    icon-size: 12px;
+    padding: 0px;
 }
 
 QDockWidget::close-button:hover,
@@ -956,7 +980,7 @@ QDockWidget::float-button:hover {
 QDockWidget::close-button:pressed,
 QDockWidget::float-button:pressed {
     background: var(--button_bg_down);
-    padding: 1px -1px -1px 1px;
+    padding: 0px;
 }
 
 QAbstractScrollArea {
@@ -1115,8 +1139,12 @@ OBSDock QScrollBar:vertical {
 }
 
 #contextContainer QPushButton {
-    padding-left: 12px;
-    padding-right: 12px;
+    padding-left: 8px;
+    padding-right: 10px;
+    margin-top: 0px;
+    margin-bottom: 0px;
+    min-height: 28px;
+    max-height: 28px;
     background-color: var(--grey4);
     color: var(--white1);
 }
@@ -1128,12 +1156,14 @@ OBSDock QScrollBar:vertical {
 
 QPushButton#sourcePropertiesButton {
     qproperty-icon: url(theme:Dark/settings/general.svg);
-    icon-size: var(--icon_base);
+    icon-size: 16px;
+    min-width: 160px;
 }
 
 QPushButton#sourceFiltersButton {
     qproperty-icon: url(theme:Dark/filter.svg);
-    icon-size: var(--icon_base);
+    icon-size: 16px;
+    min-width: 104px;
 }
 
 /* Scenes and Sources toolbar */
