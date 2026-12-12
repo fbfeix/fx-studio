@@ -3,6 +3,7 @@
 #include <QWidget>
 
 #include <functional>
+#include <string>
 
 class QLabel;
 class QListWidget;
@@ -18,6 +19,19 @@ public:
 	explicit RecordingsDock(QWidget *parent = nullptr);
 
 	void SetDirectorySource(std::function<QString()> source) { directorySource = std::move(source); }
+	void SetOpenCloudSettings(std::function<void()> open) { openCloudSettings = std::move(open); }
+	void SetCloudIndexPath(std::function<std::string()> path) { cloudIndexPath = std::move(path); }
+	void SetCloudDownload(std::function<void(const std::string &key, const std::string &destination)> download)
+	{
+		cloudDownload = std::move(download);
+	}
+	void SetCloudPending(std::function<bool(const std::string &path)> pending)
+	{
+		cloudPending = std::move(pending);
+	}
+
+	static QString PreviewCacheFile(const QString &video);
+	std::string CloudIndexPath() const { return cloudIndexPath ? cloudIndexPath() : std::string(); }
 
 public slots:
 	void Refresh();
@@ -27,6 +41,10 @@ protected:
 
 private:
 	std::function<QString()> directorySource;
+	std::function<void()> openCloudSettings;
+	std::function<std::string()> cloudIndexPath;
+	std::function<void(const std::string &, const std::string &)> cloudDownload;
+	std::function<bool(const std::string &)> cloudPending;
 	QLabel *summary = nullptr;
 	QListWidget *list = nullptr;
 	PreviewQueue *previews = nullptr;

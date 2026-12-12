@@ -424,6 +424,16 @@ void OBSApp::InitUserConfigDefaults()
 
 	config_set_default_int(userConfig, "Appearance", "FontScale", 10);
 	config_set_default_int(userConfig, "Appearance", "Density", 1);
+
+	config_set_default_bool(userConfig, "CloudSync", "Enabled", false);
+	config_set_default_string(userConfig, "CloudSync", "Endpoint", "");
+	config_set_default_string(userConfig, "CloudSync", "Region", "");
+	config_set_default_string(userConfig, "CloudSync", "Bucket", "");
+	config_set_default_string(userConfig, "CloudSync", "AccessKeyId", "");
+	config_set_default_string(userConfig, "CloudSync", "Secret", "");
+	config_set_default_string(userConfig, "CloudSync", "Prefix", "");
+	config_set_default_bool(userConfig, "CloudSync", "PathStyle", false);
+	config_set_default_string(userConfig, "CloudSync", "Retention", "keep");
 }
 
 static bool do_mkdir(const char *path)

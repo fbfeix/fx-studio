@@ -1,6 +1,7 @@
 #include "RecordingsDock.hpp"
 
 #include <OBSApp.hpp>
+#include <utility/cloud/CloudStore.hpp>
 #include <utility/vertical/VerticalModel.hpp>
 
 #include <QCryptographicHash>
@@ -56,16 +57,20 @@ QToolButton *MakeOpenButton(const QString &label, const QString &path, uint64_t 
 	return button;
 }
 
-QString PreviewCacheFile(const QString &video)
+QString LocalAudio(const QString &directory, const QString &takeName)
 {
-	const QFileInfo info(video);
-	const QString key = video + QStringLiteral("|") + QString::number(info.size()) + QStringLiteral("|") +
-			    QString::number(info.lastModified().toSecsSinceEpoch());
-	const QByteArray hash = QCryptographicHash::hash(key.toUtf8(), QCryptographicHash::Sha1).toHex();
-	const QString directory =
-		QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + QStringLiteral("/recording-thumbs");
-	QDir().mkpath(directory);
-	return directory + QStringLiteral("/") + QString::fromLatin1(hash) + QStringLiteral(".jpg");
+	if (directory.isEmpty() || takeName.isEmpty()) {
+		return {};
+	}
+	QDir dir(directory);
+	const QStringList filters = {QStringLiteral("*.wav"), QStringLiteral("*.aac"), QStringLiteral("*.m4a"),
+				     QStringLiteral("*.flac"), QStringLiteral("*.mp3")};
+	for (const QString &name : dir.entryList(filters, QDir::Files)) {
+		if (QFileInfo(name).completeBaseName().compare(takeName, Qt::CaseInsensitive) == 0) {
+			return dir.filePath(name);
+		}
+	}
+	return {};
 }
 
 void RequestRename(RecordingsDock *dock, const OBS::Vertical::RecordingTake &take)
@@ -85,6 +90,14 @@ void RequestRename(RecordingsDock *dock, const OBS::Vertical::RecordingTake &tak
 		return;
 	}
 	if (result == RenameResult::Renamed) {
+		const std::string indexPath = dock->CloudIndexPath();
+		if (!indexPath.empty()) {
+			OBS::Cloud::UploadIndex index(indexPath);
+			if (index.Load()) {
+				index.RetargetTake(take.name, name.toUtf8().constData());
+				index.Save();
+			}
+		}
 		dock->Refresh();
 		return;
 	}
@@ -118,7 +131,7 @@ public:
 		if (video.isEmpty() || label.isNull()) {
 			return;
 		}
-		const QString cache = PreviewCacheFile(video);
+		const QString cache = RecordingsDock::PreviewCacheFile(video);
 		if (QFileInfo::exists(cache)) {
 			Show(label, cache);
 			return;
@@ -202,6 +215,21 @@ private:
 	int generation = 0;
 };
 
+QString RecordingsDock::PreviewCacheFile(const QString &video)
+{
+	if (video.isEmpty()) {
+		return {};
+	}
+	const QFileInfo info(video);
+	const QString key = video + QStringLiteral("|") + QString::number(info.size()) + QStringLiteral("|") +
+			    QString::number(info.lastModified().toSecsSinceEpoch());
+	const QByteArray hash = QCryptographicHash::hash(key.toUtf8(), QCryptographicHash::Sha1).toHex();
+	const QString directory =
+		QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + QStringLiteral("/recording-thumbs");
+	QDir().mkpath(directory);
+	return directory + QStringLiteral("/") + QString::fromLatin1(hash) + QStringLiteral(".jpg");
+}
+
 RecordingsDock::RecordingsDock(QWidget *parent) : QWidget(parent)
 {
 	summary = new QLabel(this);
@@ -209,16 +237,24 @@ RecordingsDock::RecordingsDock(QWidget *parent) : QWidget(parent)
 
 	auto *refresh = new QPushButton(QTStr("Basic.Recordings.Refresh"), this);
 	auto *openDir = new QPushButton(QTStr("Basic.Recordings.OpenDirectory"), this);
+	auto *cloud = new QPushButton(QTStr("Basic.CloudSync.Open"), this);
+	cloud->setObjectName(QStringLiteral("cloudSyncOpen"));
 	connect(refresh, &QPushButton::clicked, this, &RecordingsDock::Refresh);
 	connect(openDir, &QPushButton::clicked, this, [this]() {
 		if (directorySource) {
 			QDesktopServices::openUrl(QUrl::fromLocalFile(directorySource()));
 		}
 	});
+	connect(cloud, &QPushButton::clicked, this, [this]() {
+		if (openCloudSettings) {
+			openCloudSettings();
+		}
+	});
 
 	auto *buttons = new QHBoxLayout();
 	buttons->addWidget(refresh);
 	buttons->addWidget(openDir);
+	buttons->addWidget(cloud);
 	buttons->addStretch();
 
 	list = new QListWidget(this);
@@ -249,11 +285,32 @@ void RecordingsDock::Refresh()
 	}
 
 	const auto takes = OBS::Vertical::ListRecordingTakes(directory.toUtf8().constData());
-	summary->setText(QTStr("Basic.Recordings.Directory").arg(directory).arg(static_cast<int>(takes.size())));
-
+	std::vector<OBS::Cloud::DirectoryTake> listed;
+	listed.reserve(takes.size());
 	for (const auto &take : takes) {
+		OBS::Cloud::DirectoryTake item;
+		item.name = take.name;
+		item.normalPath = take.normalPath;
+		item.verticalPath = take.verticalPath;
+		item.normalBytes = take.normalBytes;
+		item.verticalBytes = take.verticalBytes;
+		item.audioPath = LocalAudio(directory, QString::fromStdString(take.name)).toStdString();
+		listed.push_back(std::move(item));
+	}
+
+	std::vector<OBS::Cloud::IndexEntry> uploaded;
+	if (cloudIndexPath) {
+		OBS::Cloud::UploadIndex index(cloudIndexPath());
+		if (index.Load()) {
+			uploaded = index.Entries();
+		}
+	}
+	const auto views = OBS::Cloud::MergeTakes(listed, uploaded);
+	summary->setText(QTStr("Basic.Recordings.Directory").arg(directory).arg(static_cast<int>(views.size())));
+
+	for (const auto &view : views) {
 		auto *item = new QListWidgetItem(list);
-		item->setSizeHint(QSize(0, 72));
+		item->setSizeHint(QSize(0, 88));
 		auto *row = new QWidget(list);
 		auto *rowLayout = new QHBoxLayout(row);
 		rowLayout->setContentsMargins(4, 2, 4, 2);
@@ -261,31 +318,93 @@ void RecordingsDock::Refresh()
 		auto *preview = new QLabel(row);
 		preview->setFixedSize(96, 54);
 		preview->setAlignment(Qt::AlignCenter);
-		const QString picturePath = take.normalPath.empty() ? QString::fromStdString(take.verticalPath)
-								     : QString::fromStdString(take.normalPath);
-		previews->Add(preview, picturePath);
+		if (!view.normalPath.empty()) {
+			previews->Add(preview, QString::fromStdString(view.normalPath));
+		} else if (!view.verticalPath.empty()) {
+			previews->Add(preview, QString::fromStdString(view.verticalPath));
+		} else {
+			const std::string thumb = !view.normalThumbnail.empty() ? view.normalThumbnail
+										: view.verticalThumbnail;
+			const QPixmap picture(QString::fromStdString(thumb));
+			if (!picture.isNull()) {
+				preview->setPixmap(
+					picture.scaled(preview->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
+			}
+		}
 
-		auto *name = new QLabel(QString::fromStdString(take.name), row);
+		const bool pending = cloudPending && ((!view.normalPath.empty() && cloudPending(view.normalPath)) ||
+						      (!view.verticalPath.empty() && cloudPending(view.verticalPath)) ||
+						      (!view.audioPath.empty() && cloudPending(view.audioPath)));
+		const bool localMedia = !view.normalPath.empty() || !view.verticalPath.empty();
+		const bool remoteMedia = view.normalInCloud || view.verticalInCloud;
+		const QString status = pending                        ? QTStr("Basic.Recordings.StatusUploading")
+				       : (!localMedia && remoteMedia) ? QTStr("Basic.Recordings.StatusCloud")
+								      : QTStr("Basic.Recordings.StatusLocal");
+
+		auto *name = new QLabel(QString::fromStdString(view.name), row);
 		name->setMinimumWidth(120);
+		auto *state = new QLabel(status, row);
+
+		OBS::Vertical::RecordingTake localTake;
+		localTake.name = view.name;
+		localTake.normalPath = view.normalPath;
+		localTake.verticalPath = view.verticalPath;
+		localTake.normalBytes = view.normalBytes;
+		localTake.verticalBytes = view.verticalBytes;
 		auto *rename = new QPushButton(QTStr("Basic.Recordings.Rename"), row);
-		connect(rename, &QPushButton::clicked, this, [this, take]() { RequestRename(this, take); });
+		rename->setEnabled(localMedia);
+		if (localMedia) {
+			connect(rename, &QPushButton::clicked, this,
+				[this, localTake]() { RequestRename(this, localTake); });
+		}
 
 		auto *actions = new QHBoxLayout();
 		actions->setContentsMargins(0, 0, 0, 0);
 		actions->addWidget(rename);
-		actions->addWidget(MakeOpenButton(QTStr("Basic.Recordings.Normal"),
-						  QString::fromStdString(take.normalPath), take.normalBytes, row));
-		actions->addWidget(MakeOpenButton(QTStr("Basic.Recordings.Vertical"),
-						  QString::fromStdString(take.verticalPath), take.verticalBytes, row));
+		auto addMedia = [this, row, actions, directory](const QString &label, const std::string &localPath,
+								uint64_t bytes, bool inCloud, const std::string &key) {
+			if (!localPath.empty()) {
+				actions->addWidget(
+					MakeOpenButton(label, QString::fromStdString(localPath), bytes, row));
+				return;
+			}
+			if (!inCloud || key.empty()) {
+				actions->addWidget(MakeOpenButton(label, QString(), 0, row));
+				return;
+			}
+			auto *button = new QToolButton(row);
+			button->setAutoRaise(true);
+			button->setText(QTStr("Basic.Recordings.Download"));
+			button->setToolTip(label);
+			button->setEnabled(!(cloudPending && cloudPending(key)));
+			connect(button, &QToolButton::clicked, this, [this, key, directory]() {
+				if (!cloudDownload) {
+					return;
+				}
+				std::string filename = key;
+				const auto slash = filename.find_last_of('/');
+				if (slash != std::string::npos) {
+					filename = filename.substr(slash + 1);
+				}
+				cloudDownload(key,
+					      QDir(directory).filePath(QString::fromStdString(filename)).toStdString());
+			});
+			actions->addWidget(button);
+		};
+		addMedia(QTStr("Basic.Recordings.Normal"), view.normalPath, view.normalBytes, view.normalInCloud,
+			 view.normalKey);
+		addMedia(QTStr("Basic.Recordings.Vertical"), view.verticalPath, view.verticalBytes,
+			 view.verticalInCloud, view.verticalKey);
 		actions->addStretch();
 
 		auto *textColumn = new QVBoxLayout();
 		textColumn->setContentsMargins(0, 0, 0, 0);
 		textColumn->addWidget(name);
+		textColumn->addWidget(state);
 		textColumn->addLayout(actions);
 
 		rowLayout->addWidget(preview);
-		rowLayout->addLayout(textColumn);
+		rowLayout->addLayout(textColumn, 1);
 		list->setItemWidget(item, row);
 	}
 }

@@ -27,6 +27,7 @@
 #include <utility/OBSCanvas.hpp>
 #include <utility/PreviewProgramSizeObserver.hpp>
 #include <utility/VCamConfig.hpp>
+#include <utility/cloud/CloudUploader.hpp>
 #include <utility/vertical/VerticalCanvas.hpp>
 #include <utility/vertical/VerticalRecording.hpp>
 #include <utility/vertical/VerticalStreaming.hpp>
@@ -1172,6 +1173,11 @@ private:
 	OBS::Vertical::StreamSession verticalStreamSession;
 	QPointer<OBSDock> verticalDock;
 	QPointer<OBSDock> recordingsDock;
+	std::unique_ptr<OBS::Cloud::UploadScheduler> cloudUploads;
+
+	void EnsureCloudScheduler();
+	void EnqueueCloudUpload(const std::string &path, OBS::Cloud::ObjectRole role);
+	void EnqueueCloudDownload(const std::string &key, const std::string &destination);
 
 	[[nodiscard]] std::filesystem::path VerticalStreamSettingsPath() const;
 	[[nodiscard]] OBS::Vertical::VerticalStreamSettings LoadVerticalStreamSettings() const;

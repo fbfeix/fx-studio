@@ -269,6 +269,7 @@ void OBSBasic::VerticalRecordingStop(int code)
 		const std::string &path = verticalRecording.LastPath();
 		if (!path.empty()) {
 			ShowStatusBarMessage(QTStr("Basic.StatusBar.RecordingSavedTo").arg(QT_UTF8(path.c_str())));
+			EnqueueCloudUpload(path, OBS::Cloud::ObjectRole::Vertical);
 		}
 	} else {
 		ui->statusbar->showMessage(QTStr("Basic.Vertical.RecordStoppedError"), 10000);
@@ -280,6 +281,63 @@ void OBSBasic::RefreshRecordingsDock()
 	if (auto *view = recordingsDock ? qobject_cast<RecordingsDock *>(recordingsDock->widget()) : nullptr) {
 		view->Refresh();
 	}
+}
+
+void OBSBasic::EnsureCloudScheduler()
+{
+	if (cloudUploads) {
+		return;
+	}
+	QPointer<OBSBasic> self(this);
+	cloudUploads = std::make_unique<OBS::Cloud::UploadScheduler>([self]() {
+		if (!self) {
+			return;
+		}
+		QMetaObject::invokeMethod(
+			self,
+			[self]() {
+				if (self) {
+					self->RefreshRecordingsDock();
+				}
+			},
+			Qt::QueuedConnection);
+	});
+}
+
+void OBSBasic::EnqueueCloudUpload(const std::string &path, OBS::Cloud::ObjectRole role)
+{
+	if (path.empty()) {
+		return;
+	}
+	const OBS::Cloud::Config config = OBS::Cloud::ConfigFromUser(App()->GetUserConfig());
+	if (!config.Usable()) {
+		return;
+	}
+	EnsureCloudScheduler();
+	OBS::Cloud::UploadJob job;
+	job.config = config;
+	job.indexPath = OBS::Cloud::IndexPathForConfigDir(App()->userConfigLocation);
+	job.mediaPath = path;
+	job.role = role;
+	cloudUploads->EnqueueUpload(std::move(job));
+}
+
+void OBSBasic::EnqueueCloudDownload(const std::string &key, const std::string &destination)
+{
+	if (key.empty() || destination.empty()) {
+		return;
+	}
+	const OBS::Cloud::Config config = OBS::Cloud::ConfigFromUser(App()->GetUserConfig());
+	if (!config.HasCredentials()) {
+		return;
+	}
+	EnsureCloudScheduler();
+	OBS::Cloud::DownloadJob job;
+	job.config = config;
+	job.indexPath = OBS::Cloud::IndexPathForConfigDir(App()->userConfigLocation);
+	job.key = key;
+	job.destinationPath = destination;
+	cloudUploads->EnqueueDownload(std::move(job));
 }
 
 void OBSBasic::RecordingStop(int code, QString last_error)
@@ -334,6 +392,7 @@ void OBSBasic::RecordingStop(int code, QString last_error)
 			std::string path = outputHandler->lastRecordingPath;
 			QString str = QTStr("Basic.StatusBar.RecordingSavedTo");
 			ShowStatusBarMessage(str.arg(QT_UTF8(path.c_str())));
+			EnqueueCloudUpload(path, OBS::Cloud::ObjectRole::Normal);
 		}
 	}
 
