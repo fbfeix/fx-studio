@@ -35,3 +35,10 @@ target_include_directories(test_vertical_model PRIVATE ${CMOCKA_INCLUDE_DIR})
 target_link_libraries(test_vertical_model PRIVATE OBS::frontend-vertical-core ${CMOCKA_LIBRARIES})
 
 add_test(test_vertical_model ${CMAKE_CURRENT_BINARY_DIR}/test_vertical_model)
+
+# Cloud store test
+add_executable(test_cloud_store test_cloud_store.cpp)
+target_include_directories(test_cloud_store PRIVATE ${CMOCKA_INCLUDE_DIR})
+target_link_libraries(test_cloud_store PRIVATE OBS::frontend-cloud-core ${CMOCKA_LIBRARIES})
+
+add_test(test_cloud_store ${CMAKE_CURRENT_BINARY_DIR}/test_cloud_store)
