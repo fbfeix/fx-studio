@@ -332,7 +332,7 @@ OBSBasic::OBSBasic(QWidget *parent) : OBSMainWindow(parent), undo_s(ui), ui(new 
 	ui->sources->setAttribute(Qt::WA_MacShowFocusRect, false);
 
 	bool sceneGrid = config_get_bool(App()->GetUserConfig(), "BasicWindow", "gridMode");
-	ui->scenes->SetGridMode(sceneGrid);
+	ui->scenes->setGridMode(sceneGrid);
 
 	if (sceneGrid) {
 		ui->actionSceneGridMode->setChecked(true);
@@ -2084,7 +2084,7 @@ void OBSBasic::UpdateTitleBar()
 
 OBSBasic *OBSBasic::Get()
 {
-	return reinterpret_cast<OBSBasic *>(App()->GetMainWindow());
+	return static_cast<OBSBasic *>(App()->GetMainWindow());
 }
 
 void OBSBasic::UpdatePatronJson(const std::string &text, const std::string &error)
