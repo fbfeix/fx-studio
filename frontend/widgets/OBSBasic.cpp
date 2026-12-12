@@ -30,7 +30,6 @@
 #include <docks/RecordingsDock.hpp>
 #include <docks/VerticalCanvasDock.hpp>
 
-
 #ifdef YOUTUBE_ENABLED
 #include <docks/YouTubeAppDock.hpp>
 #endif
