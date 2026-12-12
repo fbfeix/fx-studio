@@ -39,6 +39,8 @@ def main():
         raise SystemExit("about box still uses the plain OBS logo")
 
     about_cpp = read("frontend/dialogs/OBSAbout.cpp")
+    if "#include <OBSApp.hpp>" not in about_cpp:
+        raise SystemExit("about box calls QTStr without OBSApp.hpp")
     if "patreon" in about_cpp.lower() or "obsproject.com/contribute" in about_cpp:
         raise SystemExit("about box still loads sponsors")
     if "About.Donate" in about_cpp or "About.Contribute" in about_cpp:

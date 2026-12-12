@@ -1,5 +1,6 @@
 #include "OBSAbout.hpp"
 
+#include <OBSApp.hpp>
 #include <qt-wrappers.hpp>
 #include <util/platform.h>
 #include <util/util.hpp>
