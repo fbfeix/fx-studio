@@ -8,6 +8,10 @@ OBSBasicControls::OBSBasicControls(OBSBasic *main) : QFrame(nullptr), ui(new Ui:
 {
 	/* Create UI elements */
 	ui->setupUi(this);
+	ui->buttonsVLayout->setAlignment(Qt::AlignTop);
+	if (ui->buttonsVLayout->count() > 0) {
+		ui->buttonsVLayout->setStretch(ui->buttonsVLayout->count() - 1, 1);
+	}
 
 	streamButtonMenu.reset(new QMenu());
 	startStreamAction = streamButtonMenu->addAction(QTStr("Basic.Main.StartStreaming"));

@@ -11,6 +11,17 @@ def read(path):
     return (ROOT / path).read_text(encoding="utf-8")
 
 
+def spacer_is_last(ui, layout_name, spacer_name):
+    start = ui.find(f'name="{layout_name}"')
+    spacer = ui.find(f'name="{spacer_name}"', start)
+    if start < 0 or spacer < 0:
+        return False
+    spacer_end = ui.find("</spacer>", spacer)
+    close = ui.find("</layout>", spacer_end)
+    between = ui[spacer_end:close]
+    return "<widget" not in between and "<layout" not in between
+
+
 def about_info(locale):
     for line in read(locale).splitlines():
         if line.startswith("About.Info="):
@@ -75,6 +86,18 @@ def main():
     body = docks[docks.find("void OBSBasic::StackTransitionsAboveControls()") :]
     if "splitDockWidget(ui->transitionsDock, controlsDock, Qt::Vertical)" not in body:
         raise SystemExit("controls dock is not under scene transitions")
+    stack = body.split("\nvoid ", 1)[0]
+    if "setStretch(" not in stack:
+        raise SystemExit("scene transitions stay stretched down the dock")
+    if not spacer_is_last(ui, "verticalLayout_8", "verticalSpacer"):
+        raise SystemExit("scene transition spacer is not the bottom item")
+
+    controls_ui = read("frontend/forms/OBSBasicControls.ui")
+    controls = read("frontend/widgets/OBSBasicControls.cpp")
+    if "buttonsVLayout->setStretch(" not in controls:
+        raise SystemExit("controls stay stretched down the dock")
+    if not spacer_is_last(controls_ui, "buttonsVLayout", "expVSpacer"):
+        raise SystemExit("controls spacer is not the bottom item")
 
     print("studio identity ok")
     return 0

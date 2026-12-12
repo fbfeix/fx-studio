@@ -45,8 +45,11 @@ void setupDockAction(QDockWidget *dock)
 
 void OBSBasic::StackTransitionsAboveControls()
 {
-	if (ui->transitionsFrame->layout()) {
-		ui->transitionsFrame->layout()->setAlignment(Qt::AlignTop);
+	if (auto *layout = qobject_cast<QBoxLayout *>(ui->transitionsFrame->layout())) {
+		layout->setAlignment(Qt::AlignTop);
+		if (layout->count() > 0) {
+			layout->setStretch(layout->count() - 1, 1);
+		}
 	}
 	splitDockWidget(ui->transitionsDock, controlsDock, Qt::Vertical);
 }
