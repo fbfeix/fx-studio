@@ -2068,6 +2068,10 @@ void OBSBasic::UpdateEditMenu()
 	ui->actionHorizontalCenter->setEnabled(canTransformMultiple);
 }
 
+#ifndef OBS_VERSION_TAG
+#define OBS_VERSION_TAG ""
+#endif
+
 void OBSBasic::UpdateTitleBar()
 {
 	stringstream name;
@@ -2075,8 +2079,10 @@ void OBSBasic::UpdateTitleBar()
 	const char *profile = config_get_string(App()->GetUserConfig(), "Basic", "Profile");
 	const char *sceneCollection = config_get_string(App()->GetUserConfig(), "Basic", "SceneCollection");
 
-	name << "FX Studio ";
-	name << App()->GetVersionString(false);
+	name << "FX Studio";
+	if constexpr (OBS_VERSION_TAG[0] != '\0') {
+		name << " " << OBS_VERSION_TAG;
+	}
 	if (safe_mode) {
 		name << " (" << Str("TitleBar.SafeMode") << ")";
 	}

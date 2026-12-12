@@ -77,6 +77,7 @@ if(NOT DEFINED OBS_VERSION_TAG)
 endif()
 set_source_files_properties(
   dialogs/OBSAbout.cpp
+  widgets/OBSBasic.cpp
   widgets/OBSBasicStatusBar.cpp
   PROPERTIES COMPILE_DEFINITIONS OBS_VERSION_TAG="${OBS_VERSION_TAG}"
 )

@@ -46,6 +46,19 @@ def main():
     if "OBS_VERSION_TAG" not in cmake:
         raise SystemExit("cmake does not read the version tag")
 
+    basic = read("frontend/widgets/OBSBasic.cpp")
+    title = basic.split("void OBSBasic::UpdateTitleBar()", 1)[1].split("\nvoid ", 1)[0]
+    if "GetVersionString" in title:
+        raise SystemExit("window title still shows the package version")
+    if "OBS_VERSION_TAG" not in title:
+        raise SystemExit("window title does not show the version tag")
+    if "if constexpr (OBS_VERSION_TAG[0] != '\\0')" not in title:
+        raise SystemExit("window title leaves a dead branch for the compiler")
+
+    listed = read("frontend/CMakeLists.txt")
+    if "widgets/OBSBasic.cpp" not in listed.split("set_source_files_properties(", 1)[1].split(")", 1)[0]:
+        raise SystemExit("window title is not compiled with the version tag")
+
     print("status version tag ok")
     return 0
 
