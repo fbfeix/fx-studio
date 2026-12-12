@@ -18,6 +18,7 @@
     <file>images/down.svg</file>
     <file>images/up.svg</file>
     <file>images/obs.png</file>
+    <file alias="images/fx-studio.svg">../cmake/linux/icons/obs-logo-scalable.svg</file>
     <file>images/obs_macos.svg</file>
     <file>images/obs_paused.png</file>
     <file>images/obs_paused_macos.svg</file>

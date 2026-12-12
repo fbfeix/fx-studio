@@ -17,8 +17,13 @@ def main():
         raise SystemExit("status bar has no version tag")
     message_at = ui.find('name="messageFrame"')
     tag_at = ui.find('name="versionTag"')
-    if tag_at < 0 or message_at < 0 or tag_at > message_at:
-        raise SystemExit("version tag is not on the left of the status bar")
+    product_at = ui.find('name="productName"')
+    if product_at < 0 or tag_at < 0 or message_at < 0:
+        raise SystemExit("status bar is missing the product name or the version tag")
+    if not (product_at < tag_at < message_at):
+        raise SystemExit("FX Studio is not left of the version tag")
+    if 'notr="true">FX Studio<' not in ui:
+        raise SystemExit("status bar does not name FX Studio")
 
     bar = read("frontend/widgets/OBSBasicStatusBar.cpp")
     if "OBS_VERSION_TAG" not in bar or "versionTag" not in bar:

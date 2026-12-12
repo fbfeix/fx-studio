@@ -65,6 +65,8 @@ def main():
         raise SystemExit("macos tag check is not on master")
     if "test/frontend/test_status_version.py" not in workflow:
         raise SystemExit("status version check is not on master")
+    if "test/frontend/test_studio_identity.py" not in workflow:
+        raise SystemExit("studio identity check is not on master")
     if "test/cmake/test-versionconfig.sh" not in workflow:
         raise SystemExit("version tag check is not on master")
     if "test/cmake/test-version-tag-define.sh" not in workflow:

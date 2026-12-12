@@ -43,6 +43,14 @@ void setupDockAction(QDockWidget *dock)
 	QObject::connect(action, &QAction::enabledChanged, action, neverDisable);
 }
 
+void OBSBasic::StackTransitionsAboveControls()
+{
+	if (ui->transitionsFrame->layout()) {
+		ui->transitionsFrame->layout()->setAlignment(Qt::AlignTop);
+	}
+	splitDockWidget(ui->transitionsDock, controlsDock, Qt::Vertical);
+}
+
 void OBSBasic::on_resetDocks_triggered(bool force)
 {
 #ifdef BROWSER_AVAILABLE
@@ -78,9 +86,7 @@ void OBSBasic::on_resetDocks_triggered(bool force)
 	ui->sideDocks->setChecked(true);
 
 	int cx = width();
-	int bottomDocksHeight = height();
-
-	bottomDocksHeight = bottomDocksHeight * 225 / 1000;
+	int bottomDocksHeight = height() * 225 / 1000;
 
 	ui->scenesDock->setVisible(true);
 	ui->sourcesDock->setVisible(true);
@@ -90,10 +96,10 @@ void OBSBasic::on_resetDocks_triggered(bool force)
 	statsDock->setVisible(false);
 	statsDock->setFloating(true);
 
-	QList<QDockWidget *> bottomDocks{ui->mixerDock, ui->transitionsDock, controlsDock};
-
-	resizeDocks(bottomDocks, {bottomDocksHeight, bottomDocksHeight, bottomDocksHeight}, Qt::Vertical);
-	resizeDocks(bottomDocks, {cx * 45 / 100, cx * 14 / 100, cx * 16 / 100}, Qt::Horizontal);
+	StackTransitionsAboveControls();
+	resizeDocks({ui->mixerDock, ui->transitionsDock}, {cx * 45 / 100, cx * 30 / 100}, Qt::Horizontal);
+	resizeDocks({ui->transitionsDock, controlsDock}, {bottomDocksHeight * 2 / 5, bottomDocksHeight * 3 / 5},
+		    Qt::Vertical);
 
 	int sideDockWidth = std::min(width() * 30 / 100, 280);
 	resizeDocks({ui->scenesDock, ui->sourcesDock}, {sideDockWidth, sideDockWidth}, Qt::Horizontal);

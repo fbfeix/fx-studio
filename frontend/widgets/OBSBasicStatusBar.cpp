@@ -29,10 +29,11 @@ OBSBasicStatusBar::OBSBasicStatusBar(QWidget *parent)
 	congestionArray.reserve(congestionUpdateSeconds);
 
 	statusWidget = new StatusBarWidget(this);
+	statusWidget->ui->productName->setContentsMargins(8, 0, 8, 0);
 	if constexpr (OBS_VERSION_TAG[0] == '\0') {
 		statusWidget->ui->versionTag->hide();
 	} else {
-		statusWidget->ui->versionTag->setContentsMargins(8, 0, 12, 0);
+		statusWidget->ui->versionTag->setContentsMargins(0, 0, 12, 0);
 		statusWidget->ui->versionTag->setText(QString::fromUtf8(OBS_VERSION_TAG));
 	}
 	statusWidget->ui->delayInfo->setText("");

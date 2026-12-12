@@ -249,6 +249,7 @@ OBSBasic::OBSBasic(QWidget *parent) : OBSMainWindow(parent), undo_s(ui), ui(new 
 	int sideDockWidth = std::min(width() * 30 / 100, 320);
 	resizeDocks({ui->scenesDock, ui->sourcesDock}, {sideDockWidth, sideDockWidth}, Qt::Horizontal);
 	addDockWidget(Qt::BottomDockWidgetArea, controlsDock);
+	StackTransitionsAboveControls();
 
 	verticalDock = new OBSDock(this);
 	verticalDock->setObjectName(QStringLiteral("verticalCanvasDock"));
@@ -1194,6 +1195,13 @@ void OBSBasic::OBSInit()
 		if (!restoreState(dockState)) {
 			on_resetDocks_triggered(true);
 		}
+	}
+
+	bool transitionsStacked = config_get_bool(App()->GetUserConfig(), "BasicWindow", "TransitionsAboveControls");
+	if (!transitionsStacked) {
+		StackTransitionsAboveControls();
+		config_set_bool(App()->GetUserConfig(), "BasicWindow", "TransitionsAboveControls", true);
+		config_save_safe(App()->GetUserConfig(), "tmp", nullptr);
 	}
 
 	bool pre23Defaults = config_get_bool(App()->GetUserConfig(), "General", "Pre23Defaults");

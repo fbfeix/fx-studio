@@ -132,6 +132,7 @@ jobs:
           bash test/github/test-publish-installers.sh
           python3 test/github/test-macos-tag-build.py
           python3 test/frontend/test_status_version.py
+          python3 test/frontend/test_studio_identity.py
           bash test/cmake/test-versionconfig.sh
           bash test/cmake/test-version-tag-define.sh
           python3 test/update/test-update-wiring.py
