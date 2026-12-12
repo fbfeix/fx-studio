@@ -19,8 +19,8 @@ target_link_libraries(obs-studio PRIVATE OBS::frontend-cloud-core)
 target_sources(
   obs-studio
   PRIVATE
-    dialogs/CloudSyncDialog.cpp
-    dialogs/CloudSyncDialog.hpp
+    dialogs/CloudSyncPage.cpp
+    dialogs/CloudSyncPage.hpp
     utility/cloud/CloudUploader.cpp
     utility/cloud/CloudUploader.hpp
 )

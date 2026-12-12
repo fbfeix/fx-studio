@@ -198,24 +198,39 @@ void OBSBasic::on_actionRemux_triggered()
 
 void OBSBasic::on_action_Settings_triggered()
 {
+	OpenSettingsWindow(false);
+}
+
+void OBSBasic::OpenSettingsWindow(bool cloudPage)
+{
 	static bool settings_already_executing = false;
+	static bool openCloudPage = false;
+	if (cloudPage) {
+		openCloudPage = true;
+	}
 
 	/* Do not load settings window if inside of a temporary event loop
 	 * because we could be inside of an Auth::LoadUI call.  Keep trying
 	 * once per second until we've exit any known sub-loops. */
 	if (os_atomic_load_long(&insideEventLoop) != 0) {
-		QTimer::singleShot(1000, this, &OBSBasic::on_action_Settings_triggered);
+		QTimer::singleShot(1000, this, [this] { OpenSettingsWindow(false); });
 		return;
 	}
 
 	if (settings_already_executing) {
+		openCloudPage = false;
 		return;
 	}
 
 	settings_already_executing = true;
+	const bool showCloud = openCloudPage;
+	openCloudPage = false;
 
 	{
 		OBSBasicSettings settings(this);
+		if (showCloud) {
+			settings.ShowCloudPage();
+		}
 		settings.exec();
 	}
 

@@ -29,6 +29,7 @@
 #define VOLUME_METER_DECAY_SLOW 8.57
 
 class Auth;
+class CloudSyncPage;
 class OBSBasic;
 class OBSHotkeyWidget;
 class OBSPropertiesView;
@@ -49,7 +50,7 @@ class OBSBasicSettings : public QDialog {
 	Q_PROPERTY(QIcon accessibilityIcon READ GetAccessibilityIcon WRITE SetAccessibilityIcon DESIGNABLE true)
 	Q_PROPERTY(QIcon advancedIcon READ GetAdvancedIcon WRITE SetAdvancedIcon DESIGNABLE true)
 
-	enum Pages { GENERAL, APPEARANCE, STREAM, OUTPUT, AUDIO, VIDEO, HOTKEYS, ACCESSIBILITY, ADVANCED, NUM_PAGES };
+	enum Pages { GENERAL, APPEARANCE, STREAM, OUTPUT, AUDIO, VIDEO, HOTKEYS, ACCESSIBILITY, ADVANCED, CLOUD, NUM_PAGES };
 
 private:
 	OBSBasic *main;
@@ -67,6 +68,7 @@ private:
 	bool a11yChanged = false;
 	bool appearanceChanged = false;
 	bool advancedChanged = false;
+	bool cloudChanged = false;
 	int pageIndex = 0;
 	bool loading = true;
 	bool forceAuthReload = false;
@@ -87,6 +89,7 @@ private:
 
 	std::vector<FFmpegFormat> formats;
 
+	CloudSyncPage *cloudPage = nullptr;
 	OBSPropertiesView *streamProperties = nullptr;
 	OBSPropertiesView *streamEncoderProps = nullptr;
 	OBSPropertiesView *recordEncoderProps = nullptr;
@@ -144,7 +147,7 @@ private:
 	inline bool Changed() const
 	{
 		return generalChanged || appearanceChanged || outputsChanged || stream1Changed || audioChanged ||
-		       videoChanged || advancedChanged || hotkeysChanged || a11yChanged;
+		       videoChanged || advancedChanged || hotkeysChanged || a11yChanged || cloudChanged;
 	}
 
 	inline void EnableApplyButton(bool en) { ui->buttonBox->button(QDialogButtonBox::Apply)->setEnabled(en); }
@@ -160,6 +163,7 @@ private:
 		a11yChanged = false;
 		advancedChanged = false;
 		appearanceChanged = false;
+		cloudChanged = false;
 		EnableApplyButton(false);
 	}
 
@@ -192,6 +196,8 @@ private:
 	void LoadA11ySettings(bool presetChange = false);
 	void LoadAppearanceSettings(bool reload = false);
 	void LoadAdvancedSettings();
+	void LoadCloudSettings();
+	void SaveCloudSettings();
 	void LoadSettings(bool changedOnly);
 
 	OBSPropertiesView *CreateEncoderPropertyView(const char *encoder, const char *path, bool changed = false);
@@ -407,6 +413,7 @@ private slots:
 	void AppearanceChanged();
 	void AdvancedChanged();
 	void AdvancedChangedRestart();
+	void CloudChanged();
 
 	void UpdateStreamDelayEstimate();
 
@@ -450,6 +457,7 @@ protected:
 public:
 	OBSBasicSettings(QWidget *parent);
 	~OBSBasicSettings();
+	void ShowCloudPage();
 
 	inline const QIcon &GetHotkeyConflictIcon() const { return hotkeyConflictIcon; }
 };

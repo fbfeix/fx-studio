@@ -1,13 +1,12 @@
-#include "CloudSyncDialog.hpp"
+#include "CloudSyncPage.hpp"
 
 #include <OBSApp.hpp>
 
 #include <QCheckBox>
 #include <QComboBox>
-#include <QDialogButtonBox>
 #include <QFormLayout>
 #include <QLineEdit>
-#include <QPushButton>
+#include <QScrollArea>
 #include <QVBoxLayout>
 
 #include <util/config-file.h>
@@ -17,14 +16,18 @@ QString Trimmed(const QLineEdit *field)
 {
 	return field->text().trimmed();
 }
+
+class SignalBlock {
+	QWidget *widget;
+
+public:
+	explicit SignalBlock(QWidget *widget_) : widget(widget_) { widget->blockSignals(true); }
+	~SignalBlock() { widget->blockSignals(false); }
+};
 } // namespace
 
-CloudSyncDialog::CloudSyncDialog(QWidget *parent) : QDialog(parent)
+CloudSyncPage::CloudSyncPage(QWidget *parent) : QWidget(parent)
 {
-	setWindowTitle(QTStr("Basic.CloudSync.Title"));
-	setModal(true);
-	setMinimumWidth(460);
-
 	enabled = new QCheckBox(QTStr("Basic.CloudSync.Enabled"), this);
 	enabled->setObjectName(QStringLiteral("cloudSyncEnabled"));
 
@@ -68,30 +71,47 @@ CloudSyncDialog::CloudSyncDialog(QWidget *parent) : QDialog(parent)
 	form->addRow(pathStyle);
 	form->addRow(QTStr("Basic.CloudSync.Retention"), retention);
 
-	auto *buttons = new QDialogButtonBox(this);
-	auto *save = buttons->addButton(QTStr("Basic.CloudSync.Save"), QDialogButtonBox::AcceptRole);
-	buttons->addButton(QTStr("Basic.CloudSync.Cancel"), QDialogButtonBox::RejectRole);
-	connect(save, &QPushButton::clicked, this, &QDialog::accept);
-	connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
+	auto *inner = new QWidget(this);
+	auto *innerLayout = new QVBoxLayout(inner);
+	innerLayout->addLayout(form);
+	innerLayout->addStretch();
+
+	auto *scroll = new QScrollArea(this);
+	scroll->setWidgetResizable(true);
+	scroll->setFrameShape(QFrame::NoFrame);
+	scroll->setWidget(inner);
 
 	auto *layout = new QVBoxLayout(this);
-	layout->addLayout(form);
-	layout->addWidget(buttons);
+	layout->setContentsMargins(0, 0, 0, 0);
+	layout->addWidget(scroll);
+
+	connect(enabled, &QCheckBox::toggled, this, [this](bool) { Notify(); });
+	connect(pathStyle, &QCheckBox::toggled, this, [this](bool) { Notify(); });
+	connect(endpoint, &QLineEdit::textEdited, this, [this](const QString &) { Notify(); });
+	connect(region, &QLineEdit::textEdited, this, [this](const QString &) { Notify(); });
+	connect(bucket, &QLineEdit::textEdited, this, [this](const QString &) { Notify(); });
+	connect(accessKey, &QLineEdit::textEdited, this, [this](const QString &) { Notify(); });
+	connect(secret, &QLineEdit::textEdited, this, [this](const QString &) { Notify(); });
+	connect(prefix, &QLineEdit::textEdited, this, [this](const QString &) { Notify(); });
+	connect(retention, &QComboBox::activated, this, [this](int) { Notify(); });
 }
 
-void CloudSyncDialog::Execute(config_t *config)
+void CloudSyncPage::Notify()
+{
+	if (onEdited) {
+		onEdited();
+	}
+}
+
+void CloudSyncPage::Load(config_t *config)
 {
 	if (!config) {
 		return;
 	}
-	Load(config);
-	if (exec() == QDialog::Accepted) {
-		Save(config);
-	}
-}
+	SignalBlock blockEnabled(enabled);
+	SignalBlock blockPath(pathStyle);
+	SignalBlock blockRetention(retention);
 
-void CloudSyncDialog::Load(config_t *config)
-{
 	enabled->setChecked(config_get_bool(config, "CloudSync", "Enabled"));
 	const char *endpointValue = config_get_string(config, "CloudSync", "Endpoint");
 	const char *regionValue = config_get_string(config, "CloudSync", "Region");
@@ -112,8 +132,11 @@ void CloudSyncDialog::Load(config_t *config)
 	retention->setCurrentIndex(index < 0 ? 0 : index);
 }
 
-void CloudSyncDialog::Save(config_t *config)
+void CloudSyncPage::Save(config_t *config)
 {
+	if (!config) {
+		return;
+	}
 	config_set_bool(config, "CloudSync", "Enabled", enabled->isChecked());
 	config_set_string(config, "CloudSync", "Endpoint", Trimmed(endpoint).toUtf8().constData());
 	config_set_string(config, "CloudSync", "Region", Trimmed(region).toUtf8().constData());
@@ -124,5 +147,4 @@ void CloudSyncDialog::Save(config_t *config)
 	config_set_bool(config, "CloudSync", "PathStyle", pathStyle->isChecked());
 	const QString retentionId = retention->currentData().toString();
 	config_set_string(config, "CloudSync", "Retention", retentionId.toUtf8().constData());
-	config_save_safe(config, "tmp", nullptr);
 }

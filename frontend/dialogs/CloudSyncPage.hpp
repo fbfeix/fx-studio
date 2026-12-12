@@ -1,6 +1,8 @@
 #pragma once
 
-#include <QDialog>
+#include <QWidget>
+
+#include <functional>
 
 class QCheckBox;
 class QComboBox;
@@ -8,16 +10,20 @@ class QLineEdit;
 struct config_data;
 typedef struct config_data config_t;
 
-class CloudSyncDialog : public QDialog {
+/* Cloud fields shared with the rest of the settings window. The recordings
+ * dock opens that page instead of keeping a second copy of the form. */
+class CloudSyncPage : public QWidget {
 public:
-	explicit CloudSyncDialog(QWidget *parent = nullptr);
+	explicit CloudSyncPage(QWidget *parent = nullptr);
 
-	void Execute(config_t *config);
-
-private:
 	void Load(config_t *config);
 	void Save(config_t *config);
+	void SetOnEdited(std::function<void()> callback) { onEdited = std::move(callback); }
 
+private:
+	void Notify();
+
+	std::function<void()> onEdited;
 	QCheckBox *enabled = nullptr;
 	QLineEdit *endpoint = nullptr;
 	QLineEdit *region = nullptr;

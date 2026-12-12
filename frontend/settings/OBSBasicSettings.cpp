@@ -18,6 +18,8 @@
 
 #include "OBSBasicSettings.hpp"
 #include "OBSHotkeyLabel.hpp"
+
+#include <dialogs/CloudSyncPage.hpp>
 #include "OBSHotkeyWidget.hpp"
 
 #include <components/Multiview.hpp>
@@ -348,6 +350,14 @@ OBSBasicSettings::OBSBasicSettings(QWidget *parent)
 	setWindowFlags(windowFlags() & ~Qt::WindowContextHelpButtonHint);
 
 	ui->setupUi(this);
+
+	cloudPage = new CloudSyncPage(ui->settingsPages);
+	cloudPage->SetOnEdited([this] { CloudChanged(); });
+	ui->settingsPages->addWidget(cloudPage);
+	auto *cloudItem = new QListWidgetItem(QTStr("Basic.Settings.Cloud"), ui->listWidget);
+	if (QListWidgetItem *advanced = ui->listWidget->item(Pages::ADVANCED)) {
+		cloudItem->setIcon(advanced->icon());
+	}
 
 	main->EnableOutputs(false);
 
@@ -3044,6 +3054,9 @@ void OBSBasicSettings::LoadSettings(bool changedOnly)
 	if (!changedOnly || advancedChanged) {
 		LoadAdvancedSettings();
 	}
+	if (!changedOnly || cloudChanged) {
+		LoadCloudSettings();
+	}
 }
 
 void OBSBasicSettings::SaveGeneralSettings()
@@ -3799,6 +3812,9 @@ void OBSBasicSettings::SaveSettings()
 	if (appearanceChanged) {
 		SaveAppearanceSettings();
 	}
+	if (cloudChanged) {
+		SaveCloudSettings();
+	}
 	if (videoChanged || advancedChanged) {
 		main->ResetVideo();
 	}
@@ -3835,6 +3851,9 @@ void OBSBasicSettings::SaveSettings()
 		}
 		if (advancedChanged) {
 			AddChangedVal(changed, "advanced");
+		}
+		if (cloudChanged) {
+			AddChangedVal(changed, "cloud");
 		}
 
 		blog(LOG_INFO, "Settings changed (%s)", changed.c_str());
@@ -5738,6 +5757,36 @@ void OBSBasicSettings::SetAccessibilityIcon(const QIcon &icon)
 void OBSBasicSettings::SetAdvancedIcon(const QIcon &icon)
 {
 	ui->listWidget->item(Pages::ADVANCED)->setIcon(icon);
+	if (QListWidgetItem *cloud = ui->listWidget->item(Pages::CLOUD)) {
+		cloud->setIcon(icon);
+	}
+}
+
+void OBSBasicSettings::ShowCloudPage()
+{
+	ui->listWidget->setCurrentRow(Pages::CLOUD);
+}
+
+void OBSBasicSettings::CloudChanged()
+{
+	if (!loading) {
+		cloudChanged = true;
+		EnableApplyButton(true);
+	}
+}
+
+void OBSBasicSettings::LoadCloudSettings()
+{
+	if (cloudPage) {
+		cloudPage->Load(App()->GetUserConfig());
+	}
+}
+
+void OBSBasicSettings::SaveCloudSettings()
+{
+	if (cloudPage) {
+		cloudPage->Save(App()->GetUserConfig());
+	}
 }
 
 int OBSBasicSettings::CurrentFLVTrack()

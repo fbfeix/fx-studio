@@ -38,7 +38,7 @@ def function_body(source, signature):
 
 
 def main():
-    dialog = read("frontend/dialogs/CloudSyncDialog.cpp")
+    dialog = read("frontend/dialogs/CloudSyncPage.cpp")
     for token in (
         "cloudSyncEnabled",
         "cloudEndpoint",
@@ -89,11 +89,25 @@ def main():
         "frontend/utility/cloud/CloudStore.cpp",
         "frontend/widgets/OBSBasic_Recording.cpp",
         "frontend/docks/RecordingsDock.cpp",
-        "frontend/dialogs/CloudSyncDialog.cpp",
+        "frontend/dialogs/CloudSyncPage.cpp",
     ):
         for line in read(path).splitlines():
             if "cloud-recordings.json" in line and "Videos" in line:
                 raise SystemExit(f"{path} puts the index under Videos")
+
+    settings_header = read("frontend/settings/OBSBasicSettings.hpp")
+    pages = settings_header.split("enum Pages", 1)[1].split("}", 1)[0]
+    if "CLOUD" not in pages:
+        raise SystemExit("settings window has no cloud page")
+    settings = read("frontend/settings/OBSBasicSettings.cpp")
+    for token in ("CloudSyncPage", "ShowCloudPage", "cloudChanged"):
+        if token not in settings:
+            raise SystemExit(f"settings window is missing {token}")
+    basic = read("frontend/widgets/OBSBasic.cpp")
+    if "OpenSettingsWindow(true)" not in basic:
+        raise SystemExit("recordings dock does not open the settings page")
+    if "CloudSyncDialog" in basic:
+        raise SystemExit("cloud settings still use a separate dialog")
 
     dock = read("frontend/docks/RecordingsDock.cpp")
     for token in (
@@ -111,6 +125,7 @@ def main():
 
     for locale in ("frontend/data/locale/en-US.ini", "frontend/data/locale/de-DE.ini"):
         for key in (
+            "Basic.Settings.Cloud",
             "Basic.CloudSync.Title",
             "Basic.CloudSync.Open",
             "Basic.CloudSync.Enabled",

@@ -29,7 +29,7 @@
 
 #include <docks/RecordingsDock.hpp>
 #include <docks/VerticalCanvasDock.hpp>
-#include <dialogs/CloudSyncDialog.hpp>
+
 
 #ifdef YOUTUBE_ENABLED
 #include <docks/YouTubeAppDock.hpp>
@@ -301,10 +301,7 @@ OBSBasic::OBSBasic(QWidget *parent) : OBSMainWindow(parent), undo_s(ui), ui(new 
 					   : advanced;
 		return path ? QString::fromUtf8(path) : QString();
 	});
-	recordingsContent->SetOpenCloudSettings([this]() {
-		CloudSyncDialog dialog(this);
-		dialog.Execute(App()->GetUserConfig());
-	});
+	recordingsContent->SetOpenCloudSettings([this]() { OpenSettingsWindow(true); });
 	recordingsContent->SetCloudIndexPath(
 		[this]() { return OBS::Cloud::IndexPathForConfigDir(App()->userConfigLocation); });
 	recordingsContent->SetCloudDownload([this](const std::string &key, const std::string &destination) {
