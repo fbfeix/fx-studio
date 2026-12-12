@@ -32,7 +32,7 @@ OBSAbout::OBSAbout(QWidget *parent) : QDialog(parent), ui(new Ui::OBSAbout)
 	}
 
 	QString ver = obs_get_version_string();
-	if (OBS_VERSION_TAG[0] != '\0') {
+	if constexpr (OBS_VERSION_TAG[0] != '\0') {
 		ver = QString::fromUtf8(OBS_VERSION_TAG);
 	}
 

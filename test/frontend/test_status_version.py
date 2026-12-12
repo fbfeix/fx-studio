@@ -23,10 +23,14 @@ def main():
     bar = read("frontend/widgets/OBSBasicStatusBar.cpp")
     if "OBS_VERSION_TAG" not in bar or "versionTag" not in bar:
         raise SystemExit("status bar does not show OBS_VERSION_TAG")
+    if 'if constexpr (OBS_VERSION_TAG[0] == \'\\0\')' not in bar:
+        raise SystemExit("status bar leaves a dead branch for the compiler")
 
     about = read("frontend/dialogs/OBSAbout.cpp")
     if "OBS_VERSION_TAG" not in about:
         raise SystemExit("about box does not show OBS_VERSION_TAG")
+    if 'if constexpr (OBS_VERSION_TAG[0] != \'\\0\')' not in about:
+        raise SystemExit("about box leaves a dead branch for the compiler")
 
     version = read("libobs/obsversion.c.in")
     header = read("libobs/obsversion.h")

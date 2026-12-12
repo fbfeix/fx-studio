@@ -36,11 +36,11 @@ EOF
 configure_and_build vtag "v0.0.3"
 configure_and_build empty ""
 
-if ! rg -q -- '-DOBS_VERSION_TAG=\\"v0\.0\.3\\"' "${work}/vtag/build/CMakeFiles/sample.dir/build.make"; then
+if ! grep -F -q -- '-DOBS_VERSION_TAG=\"v0.0.3\"' "${work}/vtag/build/CMakeFiles/sample.dir/build.make"; then
   echo "v0.0.3 was not passed as a C string" >&2
   exit 1
 fi
-if ! rg -q -- '-DOBS_VERSION_TAG=\\"\\"' "${work}/empty/build/CMakeFiles/sample.dir/build.make"; then
+if ! grep -F -q -- '-DOBS_VERSION_TAG=\"\"' "${work}/empty/build/CMakeFiles/sample.dir/build.make"; then
   echo "empty tag was not passed as a C string" >&2
   exit 1
 fi
