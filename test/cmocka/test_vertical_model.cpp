@@ -317,6 +317,79 @@ static void list_missing_directory_is_empty(void **)
 	assert_int_equal(takes.size(), 0);
 }
 
+static RecordingTake TakeIn(const std::filesystem::path &dir)
+{
+	auto takes = ListRecordingTakes(dir.string());
+	assert_int_equal(takes.size(), 1);
+	return takes[0];
+}
+
+static void rename_moves_both_files(void **)
+{
+	auto dir = MakeTakeDir();
+	Touch(dir / "2026-12-11 17-29-20.mov");
+	Touch(dir / "2026-12-11 17-29-20-vertical.mov");
+
+	auto result = RenameRecordingTake(TakeIn(dir), "Interview");
+
+	assert_true(result == RenameResult::Renamed);
+	auto takes = ListRecordingTakes(dir.string());
+	assert_int_equal(takes.size(), 1);
+	assert_string_equal(takes[0].name.c_str(), "Interview");
+	assert_false(takes[0].normalPath.empty());
+	assert_false(takes[0].verticalPath.empty());
+	assert_false(std::filesystem::exists(dir / "2026-12-11 17-29-20.mov"));
+	std::filesystem::remove_all(dir);
+}
+
+static void rename_moves_a_single_file(void **)
+{
+	auto dir = MakeTakeDir();
+	Touch(dir / "solo.mkv");
+
+	assert_true(RenameRecordingTake(TakeIn(dir), "solo-cut") == RenameResult::Renamed);
+	assert_true(std::filesystem::exists(dir / "solo-cut.mkv"));
+	assert_false(std::filesystem::exists(dir / "solo.mkv"));
+	std::filesystem::remove_all(dir);
+}
+
+static void rename_same_name_keeps_the_files(void **)
+{
+	auto dir = MakeTakeDir();
+	Touch(dir / "keep.mov");
+
+	assert_true(RenameRecordingTake(TakeIn(dir), " keep ") == RenameResult::Unchanged);
+	assert_true(std::filesystem::exists(dir / "keep.mov"));
+	std::filesystem::remove_all(dir);
+}
+
+static void rename_rejects_empty_and_unsafe_names(void **)
+{
+	auto dir = MakeTakeDir();
+	Touch(dir / "keep.mov");
+	auto take = TakeIn(dir);
+
+	assert_true(RenameRecordingTake(take, "  ") == RenameResult::EmptyName);
+	assert_true(RenameRecordingTake(take, "../keep") == RenameResult::InvalidName);
+	assert_true(RenameRecordingTake(take, "keep-vertical") == RenameResult::InvalidName);
+	assert_true(std::filesystem::exists(dir / "keep.mov"));
+	std::filesystem::remove_all(dir);
+}
+
+static void rename_refuses_to_overwrite(void **)
+{
+	auto dir = MakeTakeDir();
+	Touch(dir / "old.mov");
+	Touch(dir / "new.mov");
+
+	auto takes = ListRecordingTakes(dir.string());
+	const RecordingTake *oldTake = takes[0].name == "old" ? &takes[0] : &takes[1];
+	assert_true(RenameRecordingTake(*oldTake, "new") == RenameResult::Conflict);
+	assert_true(std::filesystem::exists(dir / "old.mov"));
+	assert_true(std::filesystem::exists(dir / "new.mov"));
+	std::filesystem::remove_all(dir);
+}
+
 static void pairs_lookup_returns_vertical_scene(void **)
 {
 	ScenePairs pairs;
@@ -656,6 +729,11 @@ int main()
 		cmocka_unit_test(list_ignores_other_files_and_sorts_newest_name_first),
 		cmocka_unit_test(list_does_not_pair_different_extensions),
 		cmocka_unit_test(list_missing_directory_is_empty),
+		cmocka_unit_test(rename_moves_both_files),
+		cmocka_unit_test(rename_moves_a_single_file),
+		cmocka_unit_test(rename_same_name_keeps_the_files),
+		cmocka_unit_test(rename_rejects_empty_and_unsafe_names),
+		cmocka_unit_test(rename_refuses_to_overwrite),
 		cmocka_unit_test(pairs_lookup_returns_vertical_scene),
 		cmocka_unit_test(pairs_set_replaces_existing),
 		cmocka_unit_test(pairs_allow_many_main_scenes_per_vertical),

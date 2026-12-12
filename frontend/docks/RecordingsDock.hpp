@@ -6,6 +6,7 @@
 
 class QLabel;
 class QListWidget;
+class PreviewQueue;
 class QShowEvent;
 
 /* Lists finished recordings from the profile output directory. A landscape
@@ -28,4 +29,5 @@ private:
 	std::function<QString()> directorySource;
 	QLabel *summary = nullptr;
 	QListWidget *list = nullptr;
+	PreviewQueue *previews = nullptr;
 };

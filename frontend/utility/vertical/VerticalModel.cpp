@@ -31,6 +31,57 @@ bool IsVideoExtension(const std::string &extension)
 	const std::string ext = Lower(extension);
 	return ext == ".mov" || ext == ".mkv" || ext == ".mp4" || ext == ".m4v" || ext == ".flv" || ext == ".ts";
 }
+
+std::string TrimCopy(const std::string &value)
+{
+	size_t begin = 0;
+	size_t end = value.size();
+	while (begin < end && std::isspace(static_cast<unsigned char>(value[begin]))) {
+		begin++;
+	}
+	while (end > begin && std::isspace(static_cast<unsigned char>(value[end - 1]))) {
+		end--;
+	}
+	return value.substr(begin, end - begin);
+}
+
+bool IsSafeTakeName(const std::string &name)
+{
+	if (name.empty() || name == "." || name == "..") {
+		return false;
+	}
+	const size_t suffix = std::strlen(kVerticalSuffix);
+	if (name.size() >= suffix && name.compare(name.size() - suffix, suffix, kVerticalSuffix) == 0) {
+		return false;
+	}
+	for (unsigned char character : name) {
+		if (character < 32 || character == '/' || character == '\\') {
+			return false;
+		}
+	}
+	return true;
+}
+
+std::string PathWithStem(const std::string &path, const std::string &stem)
+{
+	namespace fs = std::filesystem;
+	fs::path file(path);
+	const std::string current = file.stem().string();
+	const size_t suffix = std::strlen(kVerticalSuffix);
+	const bool vertical = current.size() > suffix &&
+			      current.compare(current.size() - suffix, suffix, kVerticalSuffix) == 0;
+	const std::string next = vertical ? stem + kVerticalSuffix : stem;
+	return (file.parent_path() / (next + file.extension().string())).string();
+}
+
+bool DestinationConflicts(const std::string &from, const std::string &to)
+{
+	if (from.empty() || from == to) {
+		return false;
+	}
+	std::error_code error;
+	return std::filesystem::exists(to, error);
+}
 } // namespace
 
 VerticalConfig VerticalConfig::FromData(obs_data_t *data)
@@ -189,6 +240,58 @@ std::vector<RecordingTake> ListRecordingTakes(const std::string &directory)
 		return a.normalPath + a.verticalPath > b.normalPath + b.verticalPath;
 	});
 	return result;
+}
+
+RenameResult RenameRecordingTake(const RecordingTake &take, const std::string &requestedName)
+{
+	namespace fs = std::filesystem;
+	const std::string name = TrimCopy(requestedName);
+	if (name.empty()) {
+		return RenameResult::EmptyName;
+	}
+	if (!IsSafeTakeName(name)) {
+		return RenameResult::InvalidName;
+	}
+	if (name == take.name) {
+		return RenameResult::Unchanged;
+	}
+	if (take.normalPath.empty() && take.verticalPath.empty()) {
+		return RenameResult::Missing;
+	}
+
+	std::error_code error;
+	if (!take.normalPath.empty() && !fs::is_regular_file(take.normalPath, error)) {
+		return RenameResult::Missing;
+	}
+	if (!take.verticalPath.empty() && !fs::is_regular_file(take.verticalPath, error)) {
+		return RenameResult::Missing;
+	}
+
+	const std::string normalTarget = take.normalPath.empty() ? std::string() : PathWithStem(take.normalPath, name);
+	const std::string verticalTarget = take.verticalPath.empty() ? std::string()
+								     : PathWithStem(take.verticalPath, name);
+	if (DestinationConflicts(take.normalPath, normalTarget) ||
+	    DestinationConflicts(take.verticalPath, verticalTarget)) {
+		return RenameResult::Conflict;
+	}
+
+	if (!take.normalPath.empty()) {
+		fs::rename(take.normalPath, normalTarget, error);
+		if (error) {
+			return RenameResult::Failed;
+		}
+	}
+	if (!take.verticalPath.empty()) {
+		fs::rename(take.verticalPath, verticalTarget, error);
+		if (error) {
+			std::error_code rollback;
+			if (!take.normalPath.empty()) {
+				fs::rename(normalTarget, take.normalPath, rollback);
+			}
+			return RenameResult::Failed;
+		}
+	}
+	return RenameResult::Renamed;
 }
 
 std::string VerticalRecordingPath(const std::string &mainPath)

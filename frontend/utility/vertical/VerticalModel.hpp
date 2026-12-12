@@ -70,6 +70,13 @@ struct RecordingTake {
  * "name-vertical.ext" are one take. A missing directory yields an empty list. */
 std::vector<RecordingTake> ListRecordingTakes(const std::string &directory);
 
+/* Renames the landscape file and its vertical sibling together. The extension
+ * stays. A name ending in "-vertical", or one that contains a slash, is refused
+ * so the two files cannot be split into different takes. */
+enum class RenameResult { Renamed, Unchanged, EmptyName, InvalidName, Missing, Conflict, Failed };
+
+RenameResult RenameRecordingTake(const RecordingTake &take, const std::string &requestedName);
+
 /* Links main canvas scenes to vertical scenes (by UUID), so switching the main
  * program scene can switch the vertical canvas too. Several main scenes may
  * share one vertical scene. */
