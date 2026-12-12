@@ -67,6 +67,8 @@ def main():
         raise SystemExit("status version check is not on master")
     if "test/cmake/test-versionconfig.sh" not in workflow:
         raise SystemExit("version tag check is not on master")
+    if "test/cmake/test-version-tag-define.sh" not in workflow:
+        raise SystemExit("version tag define check is not on master")
     publish = workflow.split("  publish-installers:\n", 1)[1].split("\n  compatibility-validation:", 1)[0]
     if "refs/heads/master" in publish:
         raise SystemExit("publish installers still runs on master")

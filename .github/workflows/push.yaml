@@ -133,6 +133,7 @@ jobs:
           python3 test/github/test-macos-tag-build.py
           python3 test/frontend/test_status_version.py
           bash test/cmake/test-versionconfig.sh
+          bash test/cmake/test-version-tag-define.sh
           python3 test/update/test-update-wiring.py
 
   update-documentation:
