@@ -75,6 +75,30 @@ elseif(OBS_BETA GREATER 0)
   )
 endif()
 
+# A vMAJOR.MINOR.PATCH tag names the release. It does not replace the package version.
+set(OBS_VERSION_TAG "")
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/.git")
+  execute_process(
+    COMMAND git describe --tags --exact-match
+    OUTPUT_VARIABLE _obs_version_tag
+    ERROR_QUIET
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+    RESULT_VARIABLE _obs_version_tag_result
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+  )
+  if(_obs_version_tag_result EQUAL 0 AND _obs_version_tag MATCHES "^v[0-9]+\\.[0-9]+\\.[0-9]+$")
+    set(OBS_VERSION_TAG "${_obs_version_tag}")
+  endif()
+endif()
+if(
+  NOT OBS_VERSION_TAG
+  AND DEFINED ENV{GITHUB_REF_TYPE}
+  AND "$ENV{GITHUB_REF_TYPE}" STREQUAL "tag"
+  AND "$ENV{GITHUB_REF_NAME}" MATCHES "^v[0-9]+\\.[0-9]+\\.[0-9]+$"
+)
+  set(OBS_VERSION_TAG "$ENV{GITHUB_REF_NAME}")
+endif()
+
 # The package version stays 0.0.1, so a running build is identified by its commit.
 if(NOT DEFINED OBS_COMMIT AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/.git")
   execute_process(
@@ -96,3 +120,5 @@ unset(_obs_release_candidate)
 unset(_obs_beta)
 unset(_obs_version_result)
 unset(_obs_commit_result)
+unset(_obs_version_tag)
+unset(_obs_version_tag_result)

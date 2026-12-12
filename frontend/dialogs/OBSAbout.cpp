@@ -9,6 +9,10 @@
 
 #include "moc_OBSAbout.cpp"
 
+#ifndef OBS_VERSION_TAG
+#define OBS_VERSION_TAG ""
+#endif
+
 using namespace json11;
 
 extern bool steam;
@@ -28,6 +32,9 @@ OBSAbout::OBSAbout(QWidget *parent) : QDialog(parent), ui(new Ui::OBSAbout)
 	}
 
 	QString ver = obs_get_version_string();
+	if (OBS_VERSION_TAG[0] != '\0') {
+		ver = QString::fromUtf8(OBS_VERSION_TAG);
+	}
 
 	ui->version->setText(ver + bitness);
 

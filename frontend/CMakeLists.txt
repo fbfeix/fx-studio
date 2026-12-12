@@ -72,6 +72,15 @@ include(cmake/feature-vertical.cmake)
 
 configure_file(cmake/templates/ui-config.h.in ui-config.h)
 
+if(NOT DEFINED OBS_VERSION_TAG)
+  set(OBS_VERSION_TAG "")
+endif()
+set_source_files_properties(
+  dialogs/OBSAbout.cpp
+  widgets/OBSBasicStatusBar.cpp
+  PROPERTIES COMPILE_DEFINITIONS OBS_VERSION_TAG="${OBS_VERSION_TAG}"
+)
+
 target_sources(
   obs-studio
   PRIVATE obs-main.cpp OBSStudioAPI.cpp OBSStudioAPI.hpp OBSApp.cpp OBSApp.hpp OBSApp_Themes.cpp ui-config.h

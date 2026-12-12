@@ -5,6 +5,10 @@
 
 #include "moc_OBSBasicStatusBar.cpp"
 
+#ifndef OBS_VERSION_TAG
+#define OBS_VERSION_TAG ""
+#endif
+
 static constexpr int bitrateUpdateSeconds = 2;
 static constexpr int congestionUpdateSeconds = 4;
 static constexpr float excellentThreshold = 0.0f;
@@ -25,6 +29,12 @@ OBSBasicStatusBar::OBSBasicStatusBar(QWidget *parent)
 	congestionArray.reserve(congestionUpdateSeconds);
 
 	statusWidget = new StatusBarWidget(this);
+	if (OBS_VERSION_TAG[0] == '\0') {
+		statusWidget->ui->versionTag->hide();
+	} else {
+		statusWidget->ui->versionTag->setContentsMargins(8, 0, 12, 0);
+		statusWidget->ui->versionTag->setText(QString::fromUtf8(OBS_VERSION_TAG));
+	}
 	statusWidget->ui->delayInfo->setText("");
 	statusWidget->ui->droppedFrames->setText(QTStr("DroppedFrames").arg("0", "0.0"));
 	statusWidget->ui->statusIcon->setPixmap(inactivePixmap);
