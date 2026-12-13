@@ -396,7 +396,41 @@ def _upload(path, auth, secret):
     return url
 
 
-def publish(described, version, file_download_url, auth, secret):
+def version_path(slug, version):
+    version = str(version)
+    if version.startswith("v"):
+        version = version[1:]
+    return f"/products/{slug}/versions/{version}"
+
+
+def delete_version(slug, version, auth, secret):
+    headers = {
+        "User-Agent": USER_AGENT,
+        "Accept": "application/json",
+    }
+    headers.update(auth)
+    request = urllib.request.Request(
+        API + version_path(slug, version),
+        headers=headers,
+        method="DELETE",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=60) as response:
+            response.read()
+            return response.status
+    except urllib.error.HTTPError as error:
+        raw = error.read()
+        if error.code == 404:
+            return 404
+        message = raw.decode("utf-8", errors="replace")
+        print(
+            f"catalogue request failed ({error.code}): {_redact(message, secret)}",
+            file=sys.stderr,
+        )
+        raise SystemExit(1)
+
+
+def publish(described, version, file_download_url, auth, secret, replace=False):
     for shot in described["screenshots"]:
         if not Path(shot["path"]).is_file():
             print(f"screenshot is missing: {shot['path']}", file=sys.stderr)
@@ -412,6 +446,8 @@ def publish(described, version, file_download_url, auth, secret):
         "Accept": "application/json",
     }
     headers.update(auth)
+    if replace:
+        delete_version(body["slug"], body["version"], auth, secret)
     _request(
         "POST",
         f"{API}/products/{body['slug']}/push-version",
@@ -427,6 +463,7 @@ def main(argv=None):
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--tag", default="0.0.4")
     parser.add_argument("--file-download-url", default=DEFAULT_DOWNLOAD)
+    parser.add_argument("--replace", action="store_true")
     parser.add_argument("--config")
     args = parser.parse_args(argv)
     root = Path(__file__).resolve().parents[2]
@@ -437,7 +474,14 @@ def main(argv=None):
         sys.stdout.write(json.dumps(body, ensure_ascii=False, indent=2) + "\n")
         return 0
     auth, secret = resolve_auth(os.environ)
-    publish(described, args.tag, args.file_download_url, auth, secret)
+    publish(
+        described,
+        args.tag,
+        args.file_download_url,
+        auth,
+        secret,
+        replace=args.replace,
+    )
     return 0
 
 

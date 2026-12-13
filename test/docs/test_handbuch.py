@@ -65,7 +65,7 @@ def main():
                 "FX Studio",
                 "vertical",
                 "GNU General Public License",
-                "images/controls.png",
+                "images/window.png",
                 "download.html",
                 'hreflang="de"',
             ],
@@ -87,7 +87,7 @@ def main():
                 'class="brand"',
                 "Hochformat",
                 "GNU General Public License",
-                "../images/controls.png",
+                "../images/window.png",
                 'hreflang="en"',
             ],
             "de/installieren.html": ["Nicht jetzt", "1:0.0.1"],
@@ -159,14 +159,28 @@ def main():
         "isPublic: true",
         "platform: Ubuntu",
         'version: "24.04"',
+        'version: "26.04"',
+        "platform: macOS",
         "file: COPYING",
         "frontend/cmake/linux/icons/obs-logo-512.png",
         "- icon",
-        "docs/handbuch/images/controls.png",
+        "docs/handbuch/images/window.png",
         "- cover",
+        "YouTube",
+        "Instagram",
+        "TikTok",
     ):
         if needle not in manifest:
             raise SystemExit(f"catalogue manifest misses {needle}")
+    if "Windows" in yaml_block(manifest, "compatibilities"):
+        raise SystemExit("catalogue lists Windows, which this fork does not build")
+    window = ROOT / "docs/handbuch/images/window.png"
+    if not window.is_file():
+        raise SystemExit("catalogue cover is not a window image")
+    header = window.read_bytes()[16:24]
+    width, height = int.from_bytes(header[:4], "big"), int.from_bytes(header[4:], "big")
+    if width < 1200 or height < 800:
+        raise SystemExit(f"catalogue cover is a crop ({width}x{height})")
     if "\n  prices:" in manifest or manifest.startswith("prices:"):
         raise SystemExit("catalogue manifest sets a price")
     for key in ("shortDescription", "longDescription", "changelog"):
@@ -188,6 +202,8 @@ def main():
         raise SystemExit("catalogue workflow does not use the repository secret")
     if "secrets.FXBASE_CLIENT_ID" not in catalogue or "secrets.FXBASE_CLIENT_SECRET" not in catalogue:
         raise SystemExit("catalogue workflow does not use the OAuth client")
+    if "--replace" not in catalogue:
+        raise SystemExit("catalogue workflow keeps a version that already exists")
     if "echo" in catalogue.lower():
         raise SystemExit("catalogue workflow prints its environment")
     if "pull_request" in catalogue:
@@ -223,6 +239,8 @@ def main():
         raise SystemExit("catalogue token request omits the publish scope")
     if token_body.get("client_id") != "gitlab-ci-bot":
         raise SystemExit("catalogue token request drops the client id")
+    if publish_catalogue.version_path("fx-studio", "v0.0.4") != "/products/fx-studio/versions/0.0.4":
+        raise SystemExit("catalogue replace does not target the existing version")
 
     described = publish_catalogue.describe(ROOT / "fx-deploy.yaml", ROOT)
     roles = {role for shot in described["screenshots"] for role in shot["roles"]}

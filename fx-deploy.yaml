@@ -2,14 +2,14 @@
 product:
   slug: fx-studio
   title: FX Studio
-  shortDescription: Nimmt Bild und Ton auf, auch im Hochformat, und zeigt die Aufnahmen danach wieder im Fenster.
+  shortDescription: Nimmt schnell auf und geht live, im Quer- und Hochformat, für YouTube, Instagram und TikTok.
   type: other
   repoLink: https://github.com/fbfeix/fx-studio
   documentationLink: https://fbfeix.github.io/fx-studio/
   isPublic: true
   longDescription: |
-    FX Studio nimmt auf und streamt. Es beruht auf OBS Studio und ergänzt das Hochformat, ein Fenster für die fertigen Aufnahmen und eine Update-Prüfung gegen die Versionsmarken dieses Projekts.
-    Die Installation, die hier im Einsatz ist, ist das Ubuntu-24.04-Paket. Dieselbe Veröffentlichung enthält auch ein Paket für Ubuntu 26.04. Windows und Flatpak kommen aus diesem Projekt nicht. Die macOS-Abbilder sind ad-hoc signiert und nicht notarisiert.
+    FX Studio ist für eine Aufnahme oder einen Livestream, der ohne Umweg starten soll. Es beruht auf OBS Studio. Querformat und Hochformat liegen in demselben Fenster, die fertige Aufnahme bleibt danach sichtbar.
+    Die Veröffentlichung enthält Pakete für Ubuntu 24.04, Ubuntu 26.04 und macOS. Die macOS-Abbilder sind ad-hoc signiert und nicht notarisiert. Windows und Flatpak baut dieses Projekt nicht.
     Die Ablage in einen S3-kompatiblen Speicher ist eingebaut und ausgeschaltet. Es wird nichts hochgeladen, solange Endpunkt, Bucket und Schlüssel nicht eingetragen sind. Google Drive und OneDrive sind nicht dabei.
     Das Programm ist frei unter der GNU General Public License, Version 2 oder später. Es ist nicht gesponsert.
   changelog: |
@@ -17,7 +17,17 @@ product:
   compatibilities:
     - platform: Ubuntu
       version: "24.04"
+    - platform: Ubuntu
+      version: "26.04"
+    - platform: macOS
+      version: Apple
+    - platform: macOS
+      version: Intel
   faq:
+    - question: Wofür ist FX Studio gedacht?
+      answer: Für eine Aufnahme oder einen Livestream, der schnell starten soll, zum Beispiel für YouTube, Instagram oder TikTok.
+    - question: Auf welchen Systemen gibt es Pakete?
+      answer: Ubuntu 24.04, Ubuntu 26.04 und macOS. Die macOS-Abbilder sind ad-hoc signiert und nicht notarisiert. Windows und Flatpak baut dieses Projekt nicht.
     - question: Kostet FX Studio etwas?
       answer: Nein. Es steht unter der GNU General Public License, Version 2 oder später.
     - question: Lädt FX Studio Aufnahmen von allein hoch?
@@ -31,10 +41,12 @@ product:
       label: Zeichen von FX Studio
       roles:
         - icon
-    - path: docs/handbuch/images/controls.png
-      label: Szenenübergänge und Steuerung, inklusive der vertikalen Aufnahme
+    - path: docs/handbuch/images/window.png
+      label: Das ganze Fenster. Die Bildschirmvorschau ist unscharf.
       roles:
         - cover
+    - path: docs/handbuch/images/controls.png
+      label: Szenenübergänge und Steuerung, inklusive der vertikalen Aufnahme
   agreements:
     - name: GNU General Public License, Version 2 oder später
       slug: gpl-2.0-or-later
