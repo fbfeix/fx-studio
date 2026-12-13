@@ -186,6 +186,8 @@ def main():
     catalogue = read(".github/workflows/catalogue.yaml")
     if "secrets.FX_API_KEY" not in catalogue:
         raise SystemExit("catalogue workflow does not use the repository secret")
+    if "secrets.FXBASE_CLIENT_ID" not in catalogue or "secrets.FXBASE_CLIENT_SECRET" not in catalogue:
+        raise SystemExit("catalogue workflow does not use the OAuth client")
     if "echo" in catalogue.lower():
         raise SystemExit("catalogue workflow prints its environment")
     if "pull_request" in catalogue:
@@ -193,6 +195,8 @@ def main():
     publisher = read("docs/handbuch/publish_catalogue.py")
     if "x-api-key" not in publisher:
         raise SystemExit("catalogue publisher does not send the key as a header")
+    if "oauth/token" not in publisher or "client_credentials" not in publisher:
+        raise SystemExit("catalogue publisher does not request an OAuth token")
     if "User-Agent" not in publisher:
         raise SystemExit("catalogue publisher uses the blocked Python client signature")
     sys.path.insert(0, str(ROOT / "docs/handbuch"))
@@ -204,6 +208,21 @@ def main():
         raise SystemExit("catalogue publisher keeps quotes on the key")
     if publish_catalogue.normalize_key("FX_API_KEY=ab") != "ab":
         raise SystemExit("catalogue publisher keeps an assignment on the key")
+    if publish_catalogue.auth_mode({
+        "FXBASE_CLIENT_ID": "gitlab-ci-bot",
+        "FXBASE_CLIENT_SECRET": "x" * 20,
+        "FX_API_KEY": "a" * 64,
+    }) != "oauth":
+        raise SystemExit("catalogue publisher prefers the legacy key over the OAuth client")
+    if publish_catalogue.auth_mode({"FX_API_KEY": "a" * 64}) != "api-key":
+        raise SystemExit("catalogue publisher drops the legacy key")
+    token_body = publish_catalogue.token_request("gitlab-ci-bot", "secret-value")
+    if token_body.get("grant_type") != "client_credentials":
+        raise SystemExit("catalogue token request is not client_credentials")
+    if token_body.get("scope") != "products:write products:publish":
+        raise SystemExit("catalogue token request omits the publish scope")
+    if token_body.get("client_id") != "gitlab-ci-bot":
+        raise SystemExit("catalogue token request drops the client id")
 
     described = publish_catalogue.describe(ROOT / "fx-deploy.yaml", ROOT)
     roles = {role for shot in described["screenshots"] for role in shot["roles"]}

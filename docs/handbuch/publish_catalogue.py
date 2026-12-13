@@ -251,6 +251,30 @@ def payload(described, version, file_download_url):
     }
 
 
+SCOPE = "products:write products:publish"
+
+
+def auth_mode(env):
+    client_id = normalize_key(env.get("FXBASE_CLIENT_ID") or env.get("FX_CLIENT_ID") or "")
+    client_secret = normalize_key(
+        env.get("FXBASE_CLIENT_SECRET") or env.get("FX_CLIENT_SECRET") or ""
+    )
+    if client_id and client_secret:
+        return "oauth"
+    if normalize_key(env.get("FX_API_KEY") or ""):
+        return "api-key"
+    return ""
+
+
+def token_request(client_id, client_secret):
+    return {
+        "grant_type": "client_credentials",
+        "client_id": client_id,
+        "client_secret": client_secret,
+        "scope": SCOPE,
+    }
+
+
 def normalize_key(value):
     key = (value or "").replace("\ufeff", "").strip()
     if key.startswith("FX_API_KEY="):
@@ -298,7 +322,47 @@ def _request(method, url, body, headers, secret, timeout=120):
     raise SystemExit(1)
 
 
-def _upload(path, secret):
+def _bearer(client_id, client_secret):
+    status, raw = _request(
+        "POST",
+        API + "/oauth/token",
+        json.dumps(token_request(client_id, client_secret)).encode("utf-8"),
+        {
+            "User-Agent": USER_AGENT,
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+        },
+        client_secret,
+    )
+    if status < 200 or status >= 300:
+        print(f"catalogue token request failed ({status})", file=sys.stderr)
+        raise SystemExit(1)
+    token = json.loads(raw.decode("utf-8")).get("access_token")
+    if not token:
+        print("catalogue token response has no access token", file=sys.stderr)
+        raise SystemExit(1)
+    return token
+
+
+def resolve_auth(env):
+    client_id = normalize_key(env.get("FXBASE_CLIENT_ID") or env.get("FX_CLIENT_ID") or "")
+    client_secret = normalize_key(
+        env.get("FXBASE_CLIENT_SECRET") or env.get("FX_CLIENT_SECRET") or ""
+    )
+    api_key = normalize_key(env.get("FX_API_KEY") or "")
+    if client_id and client_secret:
+        token = _bearer(client_id, client_secret)
+        return {"Authorization": f"Bearer {token}"}, token
+    if api_key:
+        return {"x-api-key": api_key}, api_key
+    print(
+        "Set FXBASE_CLIENT_ID and FXBASE_CLIENT_SECRET, or FX_API_KEY",
+        file=sys.stderr,
+    )
+    raise SystemExit(1)
+
+
+def _upload(path, auth, secret):
     filename = Path(path).name
     data = Path(path).read_bytes()
     boundary = "fxstudio" + re.sub(r"[^a-z0-9]", "", os.urandom(8).hex())
@@ -308,16 +372,17 @@ def _upload(path, secret):
         f"Content-Type: image/png\r\n\r\n"
     ).encode("utf-8")
     body = preamble + data + f"\r\n--{boundary}--\r\n".encode("utf-8")
+    headers = {
+        "User-Agent": USER_AGENT,
+        "Content-Type": f"multipart/form-data; boundary={boundary}",
+        "Accept": "application/json",
+    }
+    headers.update(auth)
     status, raw = _request(
         "POST",
         API + "/upload/product-image",
         body,
-        {
-            "x-api-key": secret,
-            "User-Agent": USER_AGENT,
-            "Content-Type": f"multipart/form-data; boundary={boundary}",
-            "Accept": "application/json",
-        },
+        headers,
         secret,
     )
     if status < 200 or status >= 300:
@@ -331,27 +396,27 @@ def _upload(path, secret):
     return url
 
 
-def publish(described, version, file_download_url, secret):
+def publish(described, version, file_download_url, auth, secret):
     for shot in described["screenshots"]:
         if not Path(shot["path"]).is_file():
             print(f"screenshot is missing: {shot['path']}", file=sys.stderr)
             raise SystemExit(1)
-        shot["url"] = _upload(shot["path"], secret)
+        shot["url"] = _upload(shot["path"], auth, secret)
     body = payload(described, version, file_download_url)
     if any(not shot["url"] for shot in body["screenshots"]):
         print("a screenshot has no url", file=sys.stderr)
         raise SystemExit(1)
-    encoded = json.dumps(body).encode("utf-8")
+    headers = {
+        "User-Agent": USER_AGENT,
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+    }
+    headers.update(auth)
     _request(
         "POST",
         f"{API}/products/{body['slug']}/push-version",
-        encoded,
-        {
-            "x-api-key": secret,
-            "User-Agent": USER_AGENT,
-            "Content-Type": "application/json",
-            "Accept": "application/json",
-        },
+        json.dumps(body).encode("utf-8"),
+        headers,
         secret,
     )
     print(f"published {body['slug']} {body['version']}")
@@ -371,11 +436,8 @@ def main(argv=None):
         body = payload(described, args.tag, args.file_download_url)
         sys.stdout.write(json.dumps(body, ensure_ascii=False, indent=2) + "\n")
         return 0
-    secret = normalize_key(os.environ.get("FX_API_KEY", ""))
-    if not secret:
-        print("FX_API_KEY is not set", file=sys.stderr)
-        return 1
-    publish(described, args.tag, args.file_download_url, secret)
+    auth, secret = resolve_auth(os.environ)
+    publish(described, args.tag, args.file_download_url, auth, secret)
     return 0
 
 
