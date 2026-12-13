@@ -6,6 +6,7 @@ on:
     paths:
       - fx-deploy.yaml
       - .github/workflows/catalogue.yaml
+      - docs/handbuch/publish_catalogue.py
       - COPYING
   workflow_dispatch:
 

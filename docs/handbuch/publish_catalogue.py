@@ -16,6 +16,7 @@ import urllib.request
 from pathlib import Path
 
 API = "https://fx-base.dev/api"
+USER_AGENT = "fx-studio-catalogue/0.0.4"
 DEFAULT_DOWNLOAD = (
     "https://github.com/fbfeix/fx-studio/releases/latest/download/"
     "OBS-Studio-Ubuntu-24.04-x86_64.deb"
@@ -304,6 +305,7 @@ def _upload(path, secret):
         body,
         {
             "x-api-key": secret,
+            "User-Agent": USER_AGENT,
             "Content-Type": f"multipart/form-data; boundary={boundary}",
             "Accept": "application/json",
         },
@@ -337,6 +339,7 @@ def publish(described, version, file_download_url, secret):
         encoded,
         {
             "x-api-key": secret,
+            "User-Agent": USER_AGENT,
             "Content-Type": "application/json",
             "Accept": "application/json",
         },

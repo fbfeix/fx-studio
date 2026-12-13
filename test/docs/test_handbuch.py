@@ -193,6 +193,8 @@ def main():
     publisher = read("docs/handbuch/publish_catalogue.py")
     if "x-api-key" not in publisher:
         raise SystemExit("catalogue publisher does not send the key as a header")
+    if "User-Agent" not in publisher:
+        raise SystemExit("catalogue publisher uses the blocked Python client signature")
     sys.path.insert(0, str(ROOT / "docs/handbuch"))
     import publish_catalogue
 
