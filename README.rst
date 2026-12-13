@@ -24,3 +24,9 @@ Contributing
 
 - Contributors are expected to follow the Code of Conduct:
   https://github.com/obsproject/obs-studio/blob/master/COC.rst
+
+Handbook
+--------
+
+The handbook is built from ``docs/handbuch`` and published at
+https://fbfeix.github.io/fx-studio/

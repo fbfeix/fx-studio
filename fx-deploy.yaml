@@ -1,0 +1,38 @@
+# yaml-language-server: $schema=https://fx-base.dev/api/schema/fx-deploy/v1.json
+product:
+  slug: fx-studio
+  title: FX Studio
+  shortDescription: Nimmt Bild und Ton auf, auch im Hochformat, und zeigt die Aufnahmen danach wieder im Fenster.
+  type: other
+  repoLink: https://github.com/fbfeix/fx-studio
+  documentationLink: https://fbfeix.github.io/fx-studio/
+  isPublic: true
+  longDescription: |
+    FX Studio nimmt auf und streamt. Es beruht auf OBS Studio und ergänzt das Hochformat, ein Fenster für die fertigen Aufnahmen und eine Update-Prüfung gegen die Versionsmarken dieses Projekts.
+    Die Installation, die hier im Einsatz ist, ist das Ubuntu-24.04-Paket. Dieselbe Veröffentlichung enthält auch ein Paket für Ubuntu 26.04. Windows und Flatpak kommen aus diesem Projekt nicht. Die macOS-Abbilder sind ad-hoc signiert und nicht notarisiert.
+    Die Ablage in einen S3-kompatiblen Speicher ist eingebaut und ausgeschaltet. Es wird nichts hochgeladen, solange Endpunkt, Bucket und Schlüssel nicht eingetragen sind. Google Drive und OneDrive sind nicht dabei.
+    Das Programm ist frei unter der GNU General Public License, Version 2 oder später. Es ist nicht gesponsert.
+  changelog: |
+    Aufnahmen haben eine Vorschau, lassen sich umbenennen und können einen selbst gesetzten Text in die Zwischenablage kopieren. Löschen entfernt die lokalen Dateien erst nach einer Rückfrage. Die optionale S3-Ablage bleibt aus, bis sie eingerichtet ist.
+  compatibilities:
+    - platform: Ubuntu
+      version: "24.04"
+  faq:
+    - question: Kostet FX Studio etwas?
+      answer: Nein. Es steht unter der GNU General Public License, Version 2 oder später.
+    - question: Lädt FX Studio Aufnahmen von allein hoch?
+      answer: Nein. Die Cloud-Ablage ist aus, bis Endpunkt, Bucket und Schlüssel eingetragen sind.
+    - question: Kann ich es neben der Flatpak-Fassung von OBS offen haben?
+      answer: Nein. Ein zweiter Start meldet, dass das Programm schon läuft.
+    - question: Warum bleibt die Paketversion 1:0.0.1?
+      answer: Damit die Fassung über den offiziellen OBS-Paketen einsortiert wird. Eine neue Versionsmarke wird deshalb als Neuinstallation desselben Pakets eingespielt.
+  screenshots:
+    - path: frontend/cmake/linux/icons/obs-logo-512.png
+      label: Zeichen von FX Studio
+      roles:
+        - icon
+  agreements:
+    - name: GNU General Public License, Version 2 oder später
+      slug: gpl-2.0-or-later
+      type: license
+      file: COPYING

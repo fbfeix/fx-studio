@@ -4,6 +4,10 @@ on:
   push:
     paths-ignore:
       - '**.md'
+      - 'docs/handbuch/**'
+      - 'test/docs/**'
+      - 'fx-deploy.yaml'
+      - '.github/workflows/pages.yaml'
     branches:
       - master
       - 'release/**'
@@ -142,6 +146,7 @@ jobs:
           bash test/cmake/test-versionconfig.sh
           bash test/cmake/test-version-tag-define.sh
           python3 test/update/test-update-wiring.py
+          python3 test/docs/test_handbuch.py
 
   update-documentation:
     name: Update Documentation 📖
