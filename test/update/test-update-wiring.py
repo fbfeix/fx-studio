@@ -71,6 +71,10 @@ def main():
         raise SystemExit("recording preview check is not on master")
     if "test/frontend/test_cloud_sync.py" not in workflow:
         raise SystemExit("cloud sync check is not on master")
+    if "test/frontend/test_prompt_copies.py" not in workflow:
+        raise SystemExit("prompt copy check is not on master")
+    if "test/frontend/test_prompt_copy.cpp" not in workflow:
+        raise SystemExit("prompt copy unit test is not on master")
     if "test/theme/test_dock_contrast.py" not in workflow:
         raise SystemExit("dock icon check is not on master")
     if "test/cmake/test-versionconfig.sh" not in workflow:

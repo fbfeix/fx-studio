@@ -135,6 +135,9 @@ jobs:
           python3 test/frontend/test_studio_identity.py
           python3 test/frontend/test_recordings_dock.py
           python3 test/frontend/test_cloud_sync.py
+          python3 test/frontend/test_prompt_copies.py
+          g++ -std=c++17 -I frontend test/frontend/test_prompt_copy.cpp frontend/utility/prompts/PromptCopy.cpp frontend/utility/recordings/RecordingFiles.cpp -o "${RUNNER_TEMP}/test_prompt_copy"
+          "${RUNNER_TEMP}/test_prompt_copy"
           python3 test/theme/test_dock_contrast.py
           bash test/cmake/test-versionconfig.sh
           bash test/cmake/test-version-tag-define.sh

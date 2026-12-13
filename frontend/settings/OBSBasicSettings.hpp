@@ -30,6 +30,7 @@
 
 class Auth;
 class CloudSyncPage;
+class PromptCopiesPage;
 class OBSBasic;
 class OBSHotkeyWidget;
 class OBSPropertiesView;
@@ -61,6 +62,7 @@ class OBSBasicSettings : public QDialog {
 		ACCESSIBILITY,
 		ADVANCED,
 		CLOUD,
+		PROMPTS,
 		NUM_PAGES
 	};
 
@@ -81,6 +83,7 @@ private:
 	bool appearanceChanged = false;
 	bool advancedChanged = false;
 	bool cloudChanged = false;
+	bool promptsChanged = false;
 	int pageIndex = 0;
 	bool loading = true;
 	bool forceAuthReload = false;
@@ -102,6 +105,7 @@ private:
 	std::vector<FFmpegFormat> formats;
 
 	CloudSyncPage *cloudPage = nullptr;
+	PromptCopiesPage *promptsPage = nullptr;
 	OBSPropertiesView *streamProperties = nullptr;
 	OBSPropertiesView *streamEncoderProps = nullptr;
 	OBSPropertiesView *recordEncoderProps = nullptr;
@@ -159,7 +163,8 @@ private:
 	inline bool Changed() const
 	{
 		return generalChanged || appearanceChanged || outputsChanged || stream1Changed || audioChanged ||
-		       videoChanged || advancedChanged || hotkeysChanged || a11yChanged || cloudChanged;
+		       videoChanged || advancedChanged || hotkeysChanged || a11yChanged || cloudChanged ||
+		       promptsChanged;
 	}
 
 	inline void EnableApplyButton(bool en) { ui->buttonBox->button(QDialogButtonBox::Apply)->setEnabled(en); }
@@ -176,6 +181,7 @@ private:
 		advancedChanged = false;
 		appearanceChanged = false;
 		cloudChanged = false;
+		promptsChanged = false;
 		EnableApplyButton(false);
 	}
 
@@ -210,6 +216,9 @@ private:
 	void LoadAdvancedSettings();
 	void LoadCloudSettings();
 	void SaveCloudSettings();
+	void LoadPromptSettings();
+	void SavePromptSettings();
+	void PromptsChanged();
 	void LoadSettings(bool changedOnly);
 
 	OBSPropertiesView *CreateEncoderPropertyView(const char *encoder, const char *path, bool changed = false);
@@ -470,6 +479,7 @@ public:
 	OBSBasicSettings(QWidget *parent);
 	~OBSBasicSettings();
 	void ShowCloudPage();
+	void ShowPromptsPage();
 
 	inline const QIcon &GetHotkeyConflictIcon() const { return hotkeyConflictIcon; }
 };

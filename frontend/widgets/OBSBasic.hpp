@@ -630,6 +630,7 @@ private slots:
 	void on_actionFullscreenInterface_triggered();
 	void on_actionRemux_triggered();
 	void OpenSettingsWindow(bool cloudPage);
+	void OpenPromptSettings();
 	void on_action_Settings_triggered();
 	void on_actionShowMacPermissions_triggered();
 	void on_actionShowLogs_triggered();

@@ -434,6 +434,8 @@ void OBSApp::InitUserConfigDefaults()
 	config_set_default_string(userConfig, "CloudSync", "Prefix", "");
 	config_set_default_bool(userConfig, "CloudSync", "PathStyle", false);
 	config_set_default_string(userConfig, "CloudSync", "Retention", "keep");
+
+	config_set_default_string(userConfig, "PromptCopies", "Document", "");
 }
 
 static bool do_mkdir(const char *path)

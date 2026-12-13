@@ -2,18 +2,23 @@
 
 #include <OBSApp.hpp>
 #include <utility/cloud/CloudStore.hpp>
+#include <utility/prompts/PromptCopy.hpp>
+#include <utility/recordings/RecordingFiles.hpp>
 #include <utility/vertical/VerticalModel.hpp>
 
+#include <QClipboard>
 #include <QCryptographicHash>
 #include <QDesktopServices>
 #include <QDir>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QInputDialog>
 #include <QLabel>
 #include <QLineEdit>
 #include <QList>
 #include <QListWidget>
+#include <QMenu>
 #include <QMessageBox>
 #include <QPixmap>
 #include <QPointer>
@@ -24,6 +29,8 @@
 #include <QToolButton>
 #include <QUrl>
 #include <QVBoxLayout>
+
+#include <util/config-file.h>
 
 namespace {
 QString FormatBytes(uint64_t bytes)
@@ -109,6 +116,77 @@ void RequestRename(RecordingsDock *dock, const OBS::Vertical::RecordingTake &tak
 		message = QTStr("Basic.Recordings.RenameFailed");
 	}
 	QMessageBox::warning(dock, QTStr("Basic.Recordings.RenameTitle"), message);
+}
+
+void RequestDelete(RecordingsDock *dock, const QString &name, const OBS::Recordings::TakeFiles &files, bool busy)
+{
+	if (busy) {
+		QMessageBox::warning(dock, QTStr("Basic.Recordings.DeleteTitle"), QTStr("Basic.Recordings.DeleteBusy"));
+		return;
+	}
+
+	QMessageBox box(dock);
+	box.setIcon(QMessageBox::Question);
+	box.setWindowTitle(QTStr("Basic.Recordings.DeleteTitle"));
+	box.setText(QTStr("Basic.Recordings.DeletePrompt").arg(name));
+	box.setStandardButtons(QMessageBox::Yes | QMessageBox::Cancel);
+	box.setDefaultButton(QMessageBox::Cancel);
+	if (box.exec() != QMessageBox::Yes) {
+		return;
+	}
+
+	if (DeleteRecordingFiles(files) != OBS::Recordings::DeleteResult::Deleted) {
+		QMessageBox::warning(dock, QTStr("Basic.Recordings.DeleteTitle"),
+				     QTStr("Basic.Recordings.DeleteFailed"));
+		return;
+	}
+	dock->Refresh();
+}
+
+OBS::Prompts::Fields FieldsFor(const std::string &name, const std::string &normalPath, const std::string &verticalPath,
+			       const std::string &audioPath)
+{
+	OBS::Prompts::Fields fields;
+	fields.name = name;
+	fields.path = !normalPath.empty() ? normalPath : verticalPath;
+	fields.vertical = verticalPath;
+	fields.audio = audioPath;
+	const size_t slash = fields.path.find_last_of("/\\");
+	if (!fields.path.empty()) {
+		fields.filename = slash == std::string::npos ? fields.path : fields.path.substr(slash + 1);
+		fields.directory = slash == std::string::npos ? std::string() : fields.path.substr(0, slash);
+	}
+	return fields;
+}
+
+void FillPromptMenu(QMenu *menu, QWidget *parent, const OBS::Prompts::Fields &fields,
+		    const std::function<void()> &setup, const std::function<void()> &remove)
+{
+	const char *document = nullptr;
+	if (config_t *config = App()->GetUserConfig()) {
+		document = config_get_string(config, "PromptCopies", "Document");
+	}
+	const std::vector<OBS::Prompts::Preset> presets = OBS::Prompts::Parse(document ? document : "");
+	for (const OBS::Prompts::Preset &preset : presets) {
+		const QString text = QString::fromStdString(OBS::Prompts::Render(preset.body, fields));
+		menu->addAction(QString::fromStdString(preset.name), parent, [text]() {
+			if (QClipboard *clipboard = QGuiApplication::clipboard()) {
+				clipboard->setText(text);
+			}
+		});
+	}
+	if (!presets.empty()) {
+		menu->addSeparator();
+	}
+	menu->addAction(QTStr("Basic.Recordings.CopySetup"), parent, [setup]() {
+		if (setup) {
+			setup();
+		}
+	});
+	if (remove) {
+		menu->addSeparator();
+		menu->addAction(QTStr("Basic.Recordings.Delete"), parent, remove);
+	}
 }
 } // namespace
 
@@ -358,9 +436,72 @@ void RecordingsDock::Refresh()
 				[this, localTake]() { RequestRename(this, localTake); });
 		}
 
+		const QString audioFile = LocalAudio(directory, QString::fromStdString(view.name));
+		const OBS::Prompts::Fields fields =
+			FieldsFor(view.name, view.normalPath, view.verticalPath, audioFile.toStdString());
+		OBS::Recordings::TakeFiles takeFiles;
+		takeFiles.normalPath = view.normalPath;
+		takeFiles.verticalPath = view.verticalPath;
+		takeFiles.audioPath = audioFile.toStdString();
+		const QString takeName = QString::fromStdString(view.name);
+
+		auto *copy = new QToolButton(row);
+		copy->setObjectName(QStringLiteral("copyPromptButton"));
+		copy->setText(QTStr("Basic.Recordings.Copy"));
+		copy->setPopupMode(QToolButton::InstantPopup);
+		auto *copyMenu = new QMenu(copy);
+		copy->setMenu(copyMenu);
+		connect(copyMenu, &QMenu::aboutToShow, this, [this, copyMenu, fields]() {
+			copyMenu->clear();
+			FillPromptMenu(
+				copyMenu, this, fields,
+				[this]() {
+					if (openPromptSettings) {
+						openPromptSettings();
+					}
+				},
+				std::function<void()>{});
+		});
+
+		auto *remove = new QPushButton(QTStr("Basic.Recordings.Delete"), row);
+		remove->setEnabled(localMedia);
+		if (localMedia) {
+			connect(remove, &QPushButton::clicked, this, [this, takeName, takeFiles, pending]() {
+				RequestDelete(this, takeName, takeFiles, pending);
+			});
+		}
+
+		auto showMenu = [this, fields, takeName, takeFiles, localMedia, pending](QWidget *widget,
+											 const QPoint &pos) {
+			QMenu menu(widget);
+			FillPromptMenu(
+				&menu, this, fields,
+				[this]() {
+					if (openPromptSettings) {
+						openPromptSettings();
+					}
+				},
+				localMedia ? std::function<void()>([this, takeName, takeFiles, pending]() {
+					RequestDelete(this, takeName, takeFiles, pending);
+				})
+					   : std::function<void()>{});
+			menu.exec(widget->mapToGlobal(pos));
+		};
+		row->setContextMenuPolicy(Qt::CustomContextMenu);
+		preview->setContextMenuPolicy(Qt::CustomContextMenu);
+		name->setContextMenuPolicy(Qt::CustomContextMenu);
+		connect(row, &QWidget::customContextMenuRequested, this,
+			[showMenu, row](const QPoint &pos) { showMenu(row, pos); });
+		connect(preview, &QWidget::customContextMenuRequested, this,
+			[showMenu, preview](const QPoint &pos) { showMenu(preview, pos); });
+		connect(name, &QWidget::customContextMenuRequested, this,
+			[showMenu, name](const QPoint &pos) { showMenu(name, pos); });
+
 		auto *actions = new QHBoxLayout();
 		actions->setContentsMargins(0, 0, 0, 0);
 		actions->addWidget(rename);
+		actions->addWidget(copy);
+		actions->addWidget(remove);
 		auto addMedia = [this, row, actions, directory](const QString &label, const std::string &localPath,
 								uint64_t bytes, bool inCloud, const std::string &key) {
 			if (!localPath.empty()) {

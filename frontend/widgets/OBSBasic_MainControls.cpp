@@ -201,12 +201,19 @@ void OBSBasic::on_action_Settings_triggered()
 	OpenSettingsWindow(false);
 }
 
+static int requestedSettingsPage = 0;
+
+void OBSBasic::OpenPromptSettings()
+{
+	requestedSettingsPage = 2;
+	OpenSettingsWindow(false);
+}
+
 void OBSBasic::OpenSettingsWindow(bool cloudPage)
 {
 	static bool settings_already_executing = false;
-	static bool openCloudPage = false;
 	if (cloudPage) {
-		openCloudPage = true;
+		requestedSettingsPage = 1;
 	}
 
 	/* Do not load settings window if inside of a temporary event loop
@@ -218,18 +225,20 @@ void OBSBasic::OpenSettingsWindow(bool cloudPage)
 	}
 
 	if (settings_already_executing) {
-		openCloudPage = false;
+		requestedSettingsPage = 0;
 		return;
 	}
 
 	settings_already_executing = true;
-	const bool showCloud = openCloudPage;
-	openCloudPage = false;
+	const int page = requestedSettingsPage;
+	requestedSettingsPage = 0;
 
 	{
 		OBSBasicSettings settings(this);
-		if (showCloud) {
+		if (page == 1) {
 			settings.ShowCloudPage();
+		} else if (page == 2) {
+			settings.ShowPromptsPage();
 		}
 		settings.exec();
 	}

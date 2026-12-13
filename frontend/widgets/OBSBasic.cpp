@@ -301,6 +301,7 @@ OBSBasic::OBSBasic(QWidget *parent) : OBSMainWindow(parent), undo_s(ui), ui(new 
 		return path ? QString::fromUtf8(path) : QString();
 	});
 	recordingsContent->SetOpenCloudSettings([this]() { OpenSettingsWindow(true); });
+	recordingsContent->SetOpenPromptSettings([this]() { OpenPromptSettings(); });
 	recordingsContent->SetCloudIndexPath(
 		[this]() { return OBS::Cloud::IndexPathForConfigDir(App()->userConfigLocation); });
 	recordingsContent->SetCloudDownload([this](const std::string &key, const std::string &destination) {

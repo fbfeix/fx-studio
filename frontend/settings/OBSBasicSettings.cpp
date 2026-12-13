@@ -20,6 +20,7 @@
 #include "OBSHotkeyLabel.hpp"
 
 #include <dialogs/CloudSyncPage.hpp>
+#include <dialogs/PromptCopiesPage.hpp>
 #include "OBSHotkeyWidget.hpp"
 
 #include <components/Multiview.hpp>
@@ -355,8 +356,13 @@ OBSBasicSettings::OBSBasicSettings(QWidget *parent)
 	cloudPage->SetOnEdited([this] { CloudChanged(); });
 	ui->settingsPages->addWidget(cloudPage);
 	auto *cloudItem = new QListWidgetItem(QTStr("Basic.Settings.Cloud"), ui->listWidget);
+	promptsPage = new PromptCopiesPage(ui->settingsPages);
+	promptsPage->SetOnEdited([this] { PromptsChanged(); });
+	ui->settingsPages->addWidget(promptsPage);
+	auto *promptsItem = new QListWidgetItem(QTStr("Basic.Settings.Prompts"), ui->listWidget);
 	if (QListWidgetItem *advanced = ui->listWidget->item(Pages::ADVANCED)) {
 		cloudItem->setIcon(advanced->icon());
+		promptsItem->setIcon(advanced->icon());
 	}
 
 	main->EnableOutputs(false);
@@ -3057,6 +3063,9 @@ void OBSBasicSettings::LoadSettings(bool changedOnly)
 	if (!changedOnly || cloudChanged) {
 		LoadCloudSettings();
 	}
+	if (!changedOnly || promptsChanged) {
+		LoadPromptSettings();
+	}
 }
 
 void OBSBasicSettings::SaveGeneralSettings()
@@ -3815,6 +3824,9 @@ void OBSBasicSettings::SaveSettings()
 	if (cloudChanged) {
 		SaveCloudSettings();
 	}
+	if (promptsChanged) {
+		SavePromptSettings();
+	}
 	if (videoChanged || advancedChanged) {
 		main->ResetVideo();
 	}
@@ -3854,6 +3866,9 @@ void OBSBasicSettings::SaveSettings()
 		}
 		if (cloudChanged) {
 			AddChangedVal(changed, "cloud");
+		}
+		if (promptsChanged) {
+			AddChangedVal(changed, "prompts");
 		}
 
 		blog(LOG_INFO, "Settings changed (%s)", changed.c_str());
@@ -5760,11 +5775,41 @@ void OBSBasicSettings::SetAdvancedIcon(const QIcon &icon)
 	if (QListWidgetItem *cloud = ui->listWidget->item(Pages::CLOUD)) {
 		cloud->setIcon(icon);
 	}
+	if (QListWidgetItem *prompts = ui->listWidget->item(Pages::PROMPTS)) {
+		prompts->setIcon(icon);
+	}
 }
 
 void OBSBasicSettings::ShowCloudPage()
 {
 	ui->listWidget->setCurrentRow(Pages::CLOUD);
+}
+
+void OBSBasicSettings::ShowPromptsPage()
+{
+	ui->listWidget->setCurrentRow(Pages::PROMPTS);
+}
+
+void OBSBasicSettings::PromptsChanged()
+{
+	if (!loading) {
+		promptsChanged = true;
+		EnableApplyButton(true);
+	}
+}
+
+void OBSBasicSettings::LoadPromptSettings()
+{
+	if (promptsPage) {
+		promptsPage->Load(App()->GetUserConfig());
+	}
+}
+
+void OBSBasicSettings::SavePromptSettings()
+{
+	if (promptsPage) {
+		promptsPage->Save(App()->GetUserConfig());
+	}
 }
 
 void OBSBasicSettings::CloudChanged()
