@@ -45,9 +45,6 @@
 #include <utility/QuickTransition.hpp>
 #include <utility/SceneRenameDelegate.hpp>
 #include <utility/ScreenshotObj.hpp>
-#if defined(_WIN32) || defined(WHATSNEW_ENABLED)
-#include <utility/WhatsNewInfoThread.hpp>
-#endif
 #include <widgets/AudioMixer.hpp>
 #include <widgets/OBSProjector.hpp>
 
@@ -528,6 +525,7 @@ OBSBasic::OBSBasic(QWidget *parent) : OBSMainWindow(parent), undo_s(ui), ui(new 
 	statsDock->move(newPos);
 
 	ui->actionReleaseNotes->setVisible(true);
+	ui->actionDiscord->setVisible(false);
 
 	ui->previewDisabledWidget->setContextMenuPolicy(Qt::CustomContextMenu);
 	connect(ui->enablePreviewButton, &QPushButton::clicked, this, &OBSBasic::TogglePreview);
@@ -1340,17 +1338,6 @@ void OBSBasic::OnFirstLoad()
 {
 	OnEvent(OBS_FRONTEND_EVENT_FINISHED_LOADING);
 	ShowVerticalStreamIdleStatus();
-
-#ifdef WHATSNEW_ENABLED
-	/* Attempt to load init screen if available */
-	if (cef) {
-		WhatsNewInfoThread *wnit = new WhatsNewInfoThread();
-		connect(wnit, &WhatsNewInfoThread::Result, this, &OBSBasic::ReceivedIntroJson, Qt::QueuedConnection);
-
-		introCheckThread.reset(wnit);
-		introCheckThread->start();
-	}
-#endif
 
 	Auth::Load();
 

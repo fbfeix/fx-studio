@@ -96,10 +96,12 @@ publish_release() {
   local notes
   notes="$(
     cat <<'EOF'
+FX Studio: https://fx-base.dev/solutions/fx-studio
+
 Ubuntu 24.04: install the deb with `sudo apt install ./OBS-Studio-Ubuntu-24.04-x86_64.deb`.
 Ubuntu 26.04: install the deb with `sudo apt install ./OBS-Studio-Ubuntu-26.04-x86_64.deb`.
 
-macOS: open the disk image for your Mac (Apple for Apple silicon, Intel for Intel) and drag OBS to Applications. This build is ad-hoc signed and not notarized. After the first refusal, allow it in System Settings under Privacy & Security, or run `xattr -dr com.apple.quarantine /Applications/OBS.app`.
+macOS: open the disk image for your Mac (Apple for Apple silicon, Intel for Intel) and drag FX Studio to Applications. The file is named OBS.app. This build is ad-hoc signed and not notarized. After the first refusal, allow it in System Settings under Privacy & Security, or run `xattr -dr com.apple.quarantine /Applications/OBS.app`.
 EOF
   )"
   # The tag already exists because it was pushed. --verify-tag refuses to

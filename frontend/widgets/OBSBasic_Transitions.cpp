@@ -77,8 +77,8 @@ void OBSBasic::InitDefaultTransitions()
 	// obs-transitions failed to load for whatever reason.
 	if (!fadeTransition || !cutTransition) {
 		// FIXME: https://github.com/obsproject/obs-studio/issues/13394
-		throw "InitDefaultTransitions: Could not load default transitions. Try re-installing OBS Studio from "
-		      "<a href=\"https://obsproject.com/\">obsproject.com</a>.";
+		throw "InitDefaultTransitions: Could not load default transitions. Try re-installing FX Studio from "
+		      "<a href=\"https://fx-base.dev/solutions/fx-studio\">fx-base.dev</a>.";
 	}
 
 	for (OBSSource &tr : defaultTransitions) {

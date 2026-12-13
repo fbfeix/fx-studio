@@ -101,6 +101,49 @@ def main():
     if not spacer_is_last(controls_ui, "buttonsVLayout", "expVSpacer"):
         raise SystemExit("controls spacer is not the bottom item")
 
+    def function(text, name):
+        signature = f"void OBSBasic::{name}("
+        start = text.find(signature)
+        if start < 0:
+            raise SystemExit(f"missing {name}")
+        nxt = text.find("\nvoid ", start + 1)
+        return text[start:] if nxt < 0 else text[start:nxt]
+
+    controls = read("frontend/widgets/OBSBasic_MainControls.cpp")
+    product = "https://fx-base.dev/solutions/fx-studio"
+    notes = function(controls, "on_actionReleaseNotes_triggered")
+    if product not in notes or "obsproject/obs-studio" in notes:
+        raise SystemExit("release notes still open OBS Studio")
+    website = function(controls, "on_actionWebsite_triggered")
+    if product not in website or "obsproject.com" in website:
+        raise SystemExit("website still opens OBS Studio")
+    portal = function(controls, "on_actionHelpPortal_triggered")
+    if "https://fbfeix.github.io/fx-studio/" not in portal or "obsproject.com" in portal:
+        raise SystemExit("help portal still opens OBS Studio")
+    whats_new = function(controls, "on_actionShowWhatsNew_triggered")
+    if product not in whats_new or "WhatsNewInfoThread" in whats_new:
+        raise SystemExit("what's new still loads OBS Studio notes")
+    discord = function(controls, "on_actionDiscord_triggered")
+    if "obsproject.com" in discord:
+        raise SystemExit("discord still opens the OBS server")
+    if "actionDiscord->setVisible(false)" not in basic:
+        raise SystemExit("discord stays in the help menu")
+
+    first_load = function(basic, "OnFirstLoad")
+    if "WhatsNewInfoThread" in first_load:
+        raise SystemExit("startup still fetches OBS Studio notes")
+
+    if "github.com/obsproject/obs-studio" in about_cpp:
+        raise SystemExit("about box still links to OBS Studio")
+    if "github.com/fbfeix/fx-studio" not in about_cpp:
+        raise SystemExit("about box does not link to this repository")
+
+    transitions = read("frontend/widgets/OBSBasic_Transitions.cpp")
+    if "https://obsproject.com/" in transitions or "re-installing OBS Studio" in transitions:
+        raise SystemExit("a missing transition still sends people to OBS Studio")
+    if product not in transitions:
+        raise SystemExit("a missing transition does not point at FX Base")
+
     print("studio identity ok")
     return 0
 

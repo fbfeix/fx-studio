@@ -40,9 +40,6 @@
 #include <utility/AutoUpdateThread.hpp>
 #endif
 #include <utility/RemoteTextThread.hpp>
-#if defined(_WIN32) || defined(WHATSNEW_ENABLED)
-#include <utility/WhatsNewInfoThread.hpp>
-#endif
 #include <wizards/AutoConfig.hpp>
 
 #include <qt-wrappers.hpp>
@@ -447,46 +444,31 @@ void OBSBasic::logUploadFinished(const std::string &text, const std::string &err
 
 void OBSBasic::on_actionHelpPortal_triggered()
 {
-	QUrl url = QUrl("https://obsproject.com/help", QUrl::TolerantMode);
+	QUrl url = QUrl("https://fbfeix.github.io/fx-studio/", QUrl::TolerantMode);
 	QDesktopServices::openUrl(url);
 }
 
 void OBSBasic::on_actionWebsite_triggered()
 {
-	QUrl url = QUrl("https://obsproject.com", QUrl::TolerantMode);
+	QUrl url = QUrl("https://fx-base.dev/solutions/fx-studio", QUrl::TolerantMode);
 	QDesktopServices::openUrl(url);
 }
 
 void OBSBasic::on_actionDiscord_triggered()
 {
-	QUrl url = QUrl("https://obsproject.com/discord", QUrl::TolerantMode);
+	QUrl url = QUrl("https://fx-base.dev/solutions/fx-studio", QUrl::TolerantMode);
 	QDesktopServices::openUrl(url);
 }
 
 void OBSBasic::on_actionShowWhatsNew_triggered()
 {
-#ifdef WHATSNEW_ENABLED
-	if (introCheckThread && introCheckThread->isRunning()) {
-		return;
-	}
-	if (!cef) {
-		return;
-	}
-
-	config_set_int(App()->GetAppConfig(), "General", "InfoIncrement", -1);
-
-	WhatsNewInfoThread *wnit = new WhatsNewInfoThread();
-	connect(wnit, &WhatsNewInfoThread::Result, this, &OBSBasic::ReceivedIntroJson, Qt::QueuedConnection);
-
-	introCheckThread.reset(wnit);
-	introCheckThread->start();
-#endif
+	QUrl url = QUrl("https://fx-base.dev/solutions/fx-studio", QUrl::TolerantMode);
+	QDesktopServices::openUrl(url);
 }
 
 void OBSBasic::on_actionReleaseNotes_triggered()
 {
-	QString addr("https://github.com/obsproject/obs-studio/releases");
-	QUrl url(QString("%1/%2").arg(addr, obs_get_version_string()), QUrl::TolerantMode);
+	QUrl url = QUrl("https://fx-base.dev/solutions/fx-studio", QUrl::TolerantMode);
 	QDesktopServices::openUrl(url);
 }
 

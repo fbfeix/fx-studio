@@ -78,7 +78,11 @@ def main():
                 "Google Drive and OneDrive are not included.",
                 "images/cloud-settings.png",
             ],
-            "updates.html": ["obsproject.com", "Check for updates"],
+            "updates.html": [
+                "obsproject.com",
+                "Check for updates",
+                "https://fx-base.dev/solutions/fx-studio",
+            ],
             "download.html": [
                 "OBS-Studio-Ubuntu-24.04-x86_64.deb",
                 "https://fx-base.dev/solutions/fx-studio",
@@ -94,7 +98,11 @@ def main():
             ],
             "de/installieren.html": ["Nicht jetzt", "1:0.0.1"],
             "de/aufnahmen.html": ["{filename}", "Abbrechen"],
-            "de/updates.html": ["Nach Updates suchen", "obsproject.com"],
+            "de/updates.html": [
+                "Nach Updates suchen",
+                "obsproject.com",
+                "https://fx-base.dev/solutions/fx-studio",
+            ],
             "de/herunterladen.html": [
                 "OBS-Studio-Ubuntu-24.04-x86_64.deb",
                 "https://fx-base.dev/solutions/fx-studio",
