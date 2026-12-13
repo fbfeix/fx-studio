@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """The FX Studio handbook builds as a local static site and names no secret."""
 
+import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -193,6 +195,14 @@ def main():
         manifest, "longDescription"
     ):
         raise SystemExit("catalogue text promises a cloud drive")
+    if "unscharf" in yaml_block(manifest, "screenshots"):
+        raise SystemExit("catalogue cover still describes a blurred desktop")
+    german = read("docs/handbuch/pages/de/start.html")
+    english = read("docs/handbuch/pages/en/start.html")
+    if "festes Bild" not in german or "unscharf" in german:
+        raise SystemExit("German start page still describes a blurred desktop")
+    if "still image" not in english or "blurred" in english:
+        raise SystemExit("English start page still describes a blurred desktop")
 
     pages_workflow = read(".github/workflows/pages.yaml")
     if "secrets." in pages_workflow:
@@ -202,7 +212,9 @@ def main():
         raise SystemExit("catalogue workflow does not use the repository secret")
     if "secrets.FXBASE_CLIENT_ID" not in catalogue or "secrets.FXBASE_CLIENT_SECRET" not in catalogue:
         raise SystemExit("catalogue workflow does not use the OAuth client")
-    if "--tag 0.0.4-page.1" not in catalogue:
+    if "--tag 0.0.4-page.2" not in catalogue:
+        raise SystemExit("catalogue workflow republishes a version that already exists")
+    if "0.0.4-page.1" in catalogue:
         raise SystemExit("catalogue workflow republishes a version that already exists")
     if "DELETE" in catalogue or "--replace" in catalogue:
         raise SystemExit("catalogue workflow deletes a published version")
@@ -271,6 +283,106 @@ def main():
         raise SystemExit(dry.stderr or "catalogue dry run failed")
     if "do-not-print-this-key" in dry.stdout or "do-not-print-this-key" in dry.stderr:
         raise SystemExit("catalogue dry run prints the API key")
+    import studio_shot
+
+    try:
+        studio_shot.validate_collection(
+            {"sources": [{"id": "monitor_capture", "name": "Screen", "settings": {}}]},
+            Path("/tmp/fx-studio-shot-test"),
+        )
+    except studio_shot.UnsafeShot:
+        pass
+    else:
+        raise SystemExit("studio shot accepts a screen capture")
+
+    outside = {
+        "sources": [
+            {
+                "id": "image_source",
+                "name": "Logo",
+                "settings": {"file": "/home/felix/still.png"},
+            }
+        ]
+    }
+    try:
+        studio_shot.validate_collection(outside, Path("/tmp/fx-studio-shot-test"))
+    except studio_shot.UnsafeShot:
+        pass
+    else:
+        raise SystemExit("studio shot accepts a picture from a home directory")
+
+    with tempfile.TemporaryDirectory(prefix="fx-studio-shot-", dir="/tmp") as raw_home:
+        home = Path(raw_home)
+        logo = ROOT / "frontend/cmake/linux/icons/obs-logo-512.png"
+        studio_shot.write_home(home, logo)
+        scene_file = home / ".config/obs-studio/basic/scenes/Studio.json"
+        collection = json.loads(scene_file.read_text(encoding="utf-8"))
+        studio_shot.validate_collection(collection, home)
+        user_ini = (home / ".config/obs-studio/user.ini").read_text(encoding="utf-8")
+        if "FirstRun=true" not in user_ini:
+            raise SystemExit("studio shot still runs the first-start wizard")
+        basic = (home / ".config/obs-studio/basic/profiles/Studio/basic.ini").read_text(
+            encoding="utf-8"
+        )
+        if "FilePath=Studio" not in basic:
+            raise SystemExit("studio shot records into a personal directory")
+        if "/home/" in user_ini or "/home/" in basic:
+            raise SystemExit("studio shot config names a home directory")
+
+    command = studio_shot.studio_command(Path("/usr/local/bin/fx-studio"))
+    for flag in (
+        "--multi",
+        "--disable-updater",
+        "--disable-missing-files-check",
+        "--collection",
+        "Studio",
+        "--scene",
+        "Bild",
+    ):
+        if flag not in command:
+            raise SystemExit(f"studio shot command misses {flag}")
+    if "--portable" in command or "--startrecording" in command or "--startstreaming" in command:
+        raise SystemExit("studio shot records, streams, or uses portable mode")
+
+    saved_display = os.environ.get("DISPLAY")
+    os.environ["DISPLAY"] = ":1"
+    try:
+        try:
+            studio_shot.isolated_environment(Path("/tmp/fx-studio-shot-env"), ":1")
+        except studio_shot.UnsafeShot:
+            pass
+        else:
+            raise SystemExit("studio shot attaches to the current display")
+        try:
+            studio_shot.isolated_environment(Path("/tmp/fx-studio-shot-env"), ":0")
+        except studio_shot.UnsafeShot:
+            pass
+        else:
+            raise SystemExit("studio shot attaches to a desktop display")
+        env = studio_shot.isolated_environment(Path("/tmp/fx-studio-shot-env"), ":97")
+    finally:
+        if saved_display is None:
+            os.environ.pop("DISPLAY", None)
+        else:
+            os.environ["DISPLAY"] = saved_display
+    if env["HOME"] != "/tmp/fx-studio-shot-env":
+        raise SystemExit("studio shot keeps the real home")
+    if env["DISPLAY"] != ":97":
+        raise SystemExit("studio shot display is not the virtual one")
+    if env["XDG_CONFIG_HOME"] != "/tmp/fx-studio-shot-env/.config":
+        raise SystemExit("studio shot does not isolate the config directory")
+    if "/home/" in env["XDG_CONFIG_HOME"] or "/home/" in env["HOME"]:
+        raise SystemExit("studio shot environment names a home directory")
+
+    source = (ROOT / "docs/handbuch/studio_shot.py").read_text(encoding="utf-8")
+    if "expanduser" in source or "~/.config" in source:
+        raise SystemExit("studio shot reads the home config")
+
+    if "studio_shot.py" not in pages_workflow:
+        raise SystemExit("handbook workflow does not capture the studio window")
+    if "inputs.capture" not in pages_workflow:
+        raise SystemExit("handbook workflow captures on every publish")
+
     if "pages: write" not in pages_workflow or "id-token: write" not in pages_workflow:
         raise SystemExit("handbook workflow cannot publish pages")
     if "pull_request_target" in pages_workflow:
