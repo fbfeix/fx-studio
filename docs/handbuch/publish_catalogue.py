@@ -251,6 +251,15 @@ def payload(described, version, file_download_url):
     }
 
 
+def normalize_key(value):
+    key = (value or "").replace("\ufeff", "").strip()
+    if key.startswith("FX_API_KEY="):
+        key = key.split("=", 1)[1].strip()
+    if len(key) >= 2 and key[0] == key[-1] and key[0] in "\"'":
+        key = key[1:-1].strip()
+    return key
+
+
 def _redact(text, secret):
     if secret and secret in text:
         return text.replace(secret, "[redacted]")
@@ -362,7 +371,7 @@ def main(argv=None):
         body = payload(described, args.tag, args.file_download_url)
         sys.stdout.write(json.dumps(body, ensure_ascii=False, indent=2) + "\n")
         return 0
-    secret = os.environ.get("FX_API_KEY", "")
+    secret = normalize_key(os.environ.get("FX_API_KEY", ""))
     if not secret:
         print("FX_API_KEY is not set", file=sys.stderr)
         return 1

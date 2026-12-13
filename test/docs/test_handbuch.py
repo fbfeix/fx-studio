@@ -198,6 +198,13 @@ def main():
     sys.path.insert(0, str(ROOT / "docs/handbuch"))
     import publish_catalogue
 
+    if publish_catalogue.normalize_key("  ab \n") != "ab":
+        raise SystemExit("catalogue publisher keeps whitespace on the key")
+    if publish_catalogue.normalize_key('"ab"') != "ab":
+        raise SystemExit("catalogue publisher keeps quotes on the key")
+    if publish_catalogue.normalize_key("FX_API_KEY=ab") != "ab":
+        raise SystemExit("catalogue publisher keeps an assignment on the key")
+
     described = publish_catalogue.describe(ROOT / "fx-deploy.yaml", ROOT)
     roles = {role for shot in described["screenshots"] for role in shot["roles"]}
     if roles != {"icon", "cover"}:
