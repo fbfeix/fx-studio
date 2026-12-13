@@ -202,8 +202,10 @@ def main():
         raise SystemExit("catalogue workflow does not use the repository secret")
     if "secrets.FXBASE_CLIENT_ID" not in catalogue or "secrets.FXBASE_CLIENT_SECRET" not in catalogue:
         raise SystemExit("catalogue workflow does not use the OAuth client")
-    if "--replace" not in catalogue:
-        raise SystemExit("catalogue workflow keeps a version that already exists")
+    if "--tag 0.0.4.1" not in catalogue:
+        raise SystemExit("catalogue workflow republishes a version that already exists")
+    if "DELETE" in catalogue or "--replace" in catalogue:
+        raise SystemExit("catalogue workflow deletes a published version")
     if "echo" in catalogue.lower():
         raise SystemExit("catalogue workflow prints its environment")
     if "pull_request" in catalogue:
@@ -239,8 +241,8 @@ def main():
         raise SystemExit("catalogue token request omits the publish scope")
     if token_body.get("client_id") != "gitlab-ci-bot":
         raise SystemExit("catalogue token request drops the client id")
-    if publish_catalogue.version_path("fx-studio", "v0.0.4") != "/products/fx-studio/versions/0.0.4":
-        raise SystemExit("catalogue replace does not target the existing version")
+    if "DELETE" in publisher:
+        raise SystemExit("catalogue publisher deletes a published version")
 
     described = publish_catalogue.describe(ROOT / "fx-deploy.yaml", ROOT)
     roles = {role for shot in described["screenshots"] for role in shot["roles"]}

@@ -13,7 +13,7 @@ product:
     Die Ablage in einen S3-kompatiblen Speicher ist eingebaut und ausgeschaltet. Es wird nichts hochgeladen, solange Endpunkt, Bucket und Schlüssel nicht eingetragen sind. Google Drive und OneDrive sind nicht dabei.
     Das Programm ist frei unter der GNU General Public License, Version 2 oder später. Es ist nicht gesponsert.
   changelog: |
-    Aufnahmen haben eine Vorschau, lassen sich umbenennen und können einen selbst gesetzten Text in die Zwischenablage kopieren. Löschen entfernt die lokalen Dateien erst nach einer Rückfrage. Die optionale S3-Ablage bleibt aus, bis sie eingerichtet ist.
+    Aufnahmen haben eine Vorschau, lassen sich umbenennen und können einen selbst gesetzten Text in die Zwischenablage kopieren. Löschen entfernt die lokalen Dateien erst nach einer Rückfrage. Die optionale S3-Ablage bleibt aus, bis sie eingerichtet ist. Die Seite zeigt das ganze Fenster. Pakete gibt es für Ubuntu 24.04, Ubuntu 26.04 und macOS.
   compatibilities:
     - platform: Ubuntu
       version: "24.04"
