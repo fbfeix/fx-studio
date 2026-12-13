@@ -202,7 +202,7 @@ def main():
         raise SystemExit("catalogue workflow does not use the repository secret")
     if "secrets.FXBASE_CLIENT_ID" not in catalogue or "secrets.FXBASE_CLIENT_SECRET" not in catalogue:
         raise SystemExit("catalogue workflow does not use the OAuth client")
-    if "--tag 0.0.4.1" not in catalogue:
+    if "--tag 0.0.4-page.1" not in catalogue:
         raise SystemExit("catalogue workflow republishes a version that already exists")
     if "DELETE" in catalogue or "--replace" in catalogue:
         raise SystemExit("catalogue workflow deletes a published version")
