@@ -52,8 +52,9 @@ int main()
 	fields.vertical = "/videos/2026-12-12 18-00-00-vertical.mkv";
 	fields.audio = "/videos/2026-12-12 18-00-00.wav";
 
-	const std::string rendered = Render(
-		"Cut {name} at {path} ({filename}) in {dir}. Vertical {vertical}. Audio {audio}. Keep {style}.", fields);
+	const std::string rendered =
+		Render("Cut {name} at {path} ({filename}) in {dir}. Vertical {vertical}. Audio {audio}. Keep {style}.",
+		       fields);
 	ExpectEq(rendered,
 		 "Cut 2026-12-12 18-00-00 at /videos/2026-12-12 18-00-00.mkv "
 		 "(2026-12-12 18-00-00.mkv) in /videos. "
@@ -107,7 +108,8 @@ int main()
 	Expect(DeleteRecordingFiles(TakeFiles{}) == DeleteResult::Missing, "nothing to delete is missing");
 	Expect(DeleteRecordingFiles(TakeFiles{normal, vertical, audio}) == DeleteResult::Deleted,
 	       "the take files are deleted together");
-	Expect(!fs::exists(normal) && !fs::exists(vertical) && !fs::exists(audio), "normal, vertical, and audio are gone");
+	Expect(!fs::exists(normal) && !fs::exists(vertical) && !fs::exists(audio),
+	       "normal, vertical, and audio are gone");
 	Expect(fs::is_regular_file(other), "another recording in the folder stays");
 	Expect(DeleteRecordingFiles(TakeFiles{normal, {}, {}}) == DeleteResult::Missing,
 	       "a second delete finds nothing");
