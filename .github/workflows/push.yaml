@@ -8,6 +8,7 @@ on:
       - 'test/docs/**'
       - 'fx-deploy.yaml'
       - '.github/workflows/pages.yaml'
+      - '.github/workflows/catalogue.yaml'
     branches:
       - master
       - 'release/**'

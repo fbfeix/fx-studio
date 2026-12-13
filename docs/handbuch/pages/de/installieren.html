@@ -1,8 +1,7 @@
-<p>Für Ubuntu 24.04 liegt auf der Veröffentlichung die Datei <code>OBS-Studio-Ubuntu-24.04-x86_64.deb</code>.</p>
+<p>Für Ubuntu 24.04 liegt auf der Veröffentlichung die Datei <code>OBS-Studio-Ubuntu-24.04-x86_64.deb</code>. Die Seite <a href="herunterladen.html">Herunterladen</a> verlinkt die Datei direkt.</p>
 <pre>sudo apt install ./OBS-Studio-Ubuntu-24.04-x86_64.deb</pre>
 <p>Das Paket heißt <code>fx-studio</code> und trägt die Debian-Version <code>1:0.0.1</code>. Die Versionsmarke, zum Beispiel v0.0.4, steht im Fenstertitel. Die Debian-Version bleibt, damit das Paket über den offiziellen OBS-Paketen einsortiert wird.</p>
 <p>Eine neuere Marke installiert dasselbe Debian-Paket noch einmal. Das Programm fragt vorher. Die vorgewählte Antwort ist Nicht jetzt. Danach kommt die Systemabfrage und die Neuinstallation.</p>
-<p>Von Hand geht dieselbe Neuinstallation so:</p>
 <pre>sudo apt-get install --reinstall -y ./OBS-Studio-Ubuntu-24.04-x86_64.deb</pre>
 <p>Liegt die Datei im Home-Verzeichnis, kann apt den Nutzer <code>_apt</code> nennen, weil das Home für ihn nicht lesbar ist. Eine Kopie unter <code>/tmp</code> nimmt diese Meldung weg.</p>
 <p>Die Flatpak-Fassung von OBS und FX Studio nicht gleichzeitig starten. Ein zweiter Start meldet, dass das Programm schon läuft.</p>

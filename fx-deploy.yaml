@@ -31,6 +31,10 @@ product:
       label: Zeichen von FX Studio
       roles:
         - icon
+    - path: docs/handbuch/images/controls.png
+      label: Szenenübergänge und Steuerung, inklusive der vertikalen Aufnahme
+      roles:
+        - cover
   agreements:
     - name: GNU General Public License, Version 2 oder später
       slug: gpl-2.0-or-later

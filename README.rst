@@ -30,3 +30,4 @@ Handbook
 
 The handbook is built from ``docs/handbuch`` and published at
 https://fbfeix.github.io/fx-studio/
+English is the root. German is under ``/de/``.

@@ -58,11 +58,47 @@ def main():
             raise SystemExit(built.stderr or built.stdout or "handbook build failed")
 
         pages = {
-            "index.html": ["Hochformat", "GNU General Public License"],
-            "installieren.html": ["Nicht jetzt", "1:0.0.1", "Ubuntu 24.04"],
-            "aufnahmen.html": ["{filename}", "Abbrechen"],
-            "cloud.html": ["S3", "Google Drive und OneDrive sind nicht dabei."],
-            "updates.html": ["obsproject.com", "Nach Updates suchen"],
+            "index.html": [
+                'lang="en"',
+                'class="brand"',
+                "icon.png",
+                "FX Studio",
+                "vertical",
+                "GNU General Public License",
+                "images/controls.png",
+                "download.html",
+                'hreflang="de"',
+            ],
+            "install.html": ["Not now", "1:0.0.1", "Ubuntu 24.04"],
+            "recordings.html": ["{filename}", "Cancel", "images/recording-row.png"],
+            "cloud.html": [
+                "S3",
+                "Google Drive and OneDrive are not included.",
+                "images/cloud-settings.png",
+            ],
+            "updates.html": ["obsproject.com", "Check for updates"],
+            "download.html": [
+                "OBS-Studio-Ubuntu-24.04-x86_64.deb",
+                "https://fx-base.dev/solutions/fx-studio",
+                "OBS-Studio-Ubuntu-26.04-x86_64.deb",
+            ],
+            "de/index.html": [
+                'lang="de"',
+                'class="brand"',
+                "Hochformat",
+                "GNU General Public License",
+                "../images/controls.png",
+                'hreflang="en"',
+            ],
+            "de/installieren.html": ["Nicht jetzt", "1:0.0.1"],
+            "de/aufnahmen.html": ["{filename}", "Abbrechen"],
+            "de/updates.html": ["Nach Updates suchen", "obsproject.com"],
+            "de/herunterladen.html": [
+                "OBS-Studio-Ubuntu-24.04-x86_64.deb",
+                "https://fx-base.dev/solutions/fx-studio",
+            ],
+            "installieren.html": ["de/installieren.html"],
+            "aufnahmen.html": ["de/aufnahmen.html"],
         }
         for name, needles in pages.items():
             page = out / name
@@ -74,7 +110,10 @@ def main():
                     raise SystemExit(f"{name} does not mention {needle}")
             if "<script" in html.lower():
                 raise SystemExit(f"{name} loads a script")
-            if 'rel="stylesheet" href="site.css"' not in html:
+            stylesheet = 'href="../site.css"' if name.startswith("de/") else 'href="site.css"'
+            if name in {"installieren.html", "aufnahmen.html"}:
+                stylesheet = None
+            if stylesheet and stylesheet not in html:
                 raise SystemExit(f"{name} does not use the local stylesheet")
             for remote in (
                 "fonts.googleapis",
@@ -85,12 +124,27 @@ def main():
             ):
                 if remote in html:
                     raise SystemExit(f"{name} loads {remote}")
+            if 'class="brand"' in html:
+                if html.find('class="brand"') > html.find('class="links"'):
+                    raise SystemExit(f"{name} puts the name under the menu")
+
+        for image in (
+            "images/controls.png",
+            "images/cloud-settings.png",
+            "images/recording-row.png",
+        ):
+            if not (out / image).is_file():
+                raise SystemExit(f"built site has no {image}")
 
         css = (out / "site.css").read_text(encoding="utf-8")
         if "fonts.googleapis" in css or "url(http" in css:
             raise SystemExit("stylesheet loads a remote asset")
         if "GenBkBasR.ttf" not in css:
             raise SystemExit("stylesheet does not name the local font")
+        if css.count("position: sticky") < 2:
+            raise SystemExit("the name does not stay visible while scrolling")
+        if ".brand" not in css:
+            raise SystemExit("stylesheet has no brand")
         if not (out / "fonts/GenBkBasR.ttf").is_file():
             raise SystemExit("built site has no font file")
         if not (out / "fonts/OFL.txt").is_file():
@@ -108,6 +162,8 @@ def main():
         "file: COPYING",
         "frontend/cmake/linux/icons/obs-logo-512.png",
         "- icon",
+        "docs/handbuch/images/controls.png",
+        "- cover",
     ):
         if needle not in manifest:
             raise SystemExit(f"catalogue manifest misses {needle}")
@@ -127,6 +183,46 @@ def main():
     pages_workflow = read(".github/workflows/pages.yaml")
     if "secrets." in pages_workflow:
         raise SystemExit("handbook workflow asks for a secret")
+    catalogue = read(".github/workflows/catalogue.yaml")
+    if "secrets.FX_API_KEY" not in catalogue:
+        raise SystemExit("catalogue workflow does not use the repository secret")
+    if "echo" in catalogue.lower():
+        raise SystemExit("catalogue workflow prints its environment")
+    if "pull_request" in catalogue:
+        raise SystemExit("catalogue workflow runs for a pull request")
+    publisher = read("docs/handbuch/publish_catalogue.py")
+    if "x-api-key" not in publisher:
+        raise SystemExit("catalogue publisher does not send the key as a header")
+    sys.path.insert(0, str(ROOT / "docs/handbuch"))
+    import publish_catalogue
+
+    described = publish_catalogue.describe(ROOT / "fx-deploy.yaml", ROOT)
+    roles = {role for shot in described["screenshots"] for role in shot["roles"]}
+    if roles != {"icon", "cover"}:
+        raise SystemExit(f"catalogue screenshots have roles {roles}")
+    body = publish_catalogue.payload(
+        described,
+        version="0.0.4",
+        file_download_url="https://github.com/fbfeix/fx-studio/releases/latest/download/OBS-Studio-Ubuntu-24.04-x86_64.deb",
+    )
+    if body.get("prices"):
+        raise SystemExit("catalogue payload sets a price")
+    if body.get("version") != "0.0.4":
+        raise SystemExit("catalogue payload version is not 0.0.4")
+    if "GNU" not in body["agreements"][0]["text"]:
+        raise SystemExit("catalogue payload drops the license")
+    dry = subprocess.run(
+        [sys.executable, str(ROOT / "docs/handbuch/publish_catalogue.py"), "--dry-run"],
+        cwd=ROOT,
+        check=False,
+        text=True,
+        capture_output=True,
+        env={**dict(**{k: v for k, v in __import__("os").environ.items()}), "FX_API_KEY": "do-not-print-this-key"},
+    )
+    if dry.returncode != 0:
+        raise SystemExit(dry.stderr or "catalogue dry run failed")
+    if "do-not-print-this-key" in dry.stdout or "do-not-print-this-key" in dry.stderr:
+        raise SystemExit("catalogue dry run prints the API key")
     if "pages: write" not in pages_workflow or "id-token: write" not in pages_workflow:
         raise SystemExit("handbook workflow cannot publish pages")
     if "pull_request_target" in pages_workflow:
@@ -137,6 +233,8 @@ def main():
     push = read(".github/workflows/push.yaml")
     if "'docs/handbuch/**'" not in push:
         raise SystemExit("app pipeline still rebuilds for a handbook edit")
+    if ".github/workflows/catalogue.yaml" not in push:
+        raise SystemExit("app pipeline rebuilds for a catalogue publish")
 
     print("handbook ok")
 
