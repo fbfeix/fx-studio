@@ -30,6 +30,8 @@ def main():
         raise SystemExit("recordings have no preview image")
     if "copyPromptButton" not in dock or "icon-copy" not in dock or "copy->setText" in dock:
         raise SystemExit("copy is not an icon button")
+    if "setProperty(QStringLiteral" in dock:
+        raise SystemExit("setProperty needs a C string for the property name")
     if "deleteRecordingButton" not in dock or "icon-trash" not in dock:
         raise SystemExit("delete is not an icon button")
     if "recordingDetailsButton" not in dock or "recordingDetails" not in dock:

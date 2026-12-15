@@ -498,7 +498,7 @@ void RecordingsDock::AddTakeRow(QListWidget *target, const QString &directory, c
 
 	auto *copy = new QToolButton(row);
 	copy->setObjectName(QStringLiteral("copyPromptButton"));
-	copy->setProperty(QStringLiteral("class"), QStringLiteral("icon-copy"));
+	copy->setProperty("class", "icon-copy");
 	copy->setToolButtonStyle(Qt::ToolButtonIconOnly);
 	copy->setToolTip(QTStr("Basic.Recordings.Copy"));
 	copy->setAccessibleName(QTStr("Basic.Recordings.Copy"));
@@ -528,7 +528,7 @@ void RecordingsDock::AddTakeRow(QListWidget *target, const QString &directory, c
 	} else {
 		auto *button = new QToolButton(row);
 		button->setObjectName(QStringLiteral("deleteRecordingButton"));
-		button->setProperty(QStringLiteral("class"), QStringLiteral("icon-trash"));
+		button->setProperty("class", "icon-trash");
 		button->setToolButtonStyle(Qt::ToolButtonIconOnly);
 		button->setToolTip(QTStr("Basic.Recordings.Delete"));
 		button->setAccessibleName(QTStr("Basic.Recordings.Delete"));
