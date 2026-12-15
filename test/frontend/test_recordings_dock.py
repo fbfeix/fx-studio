@@ -28,9 +28,36 @@ def main():
         raise SystemExit("the recordings list has no rename action")
     if "ffmpeg" not in dock or "setPixmap" not in dock:
         raise SystemExit("recordings have no preview image")
+    if "copyPromptButton" not in dock or "icon-copy" not in dock or "copy->setText" in dock:
+        raise SystemExit("copy is not an icon button")
+    if "deleteRecordingButton" not in dock or "icon-trash" not in dock:
+        raise SystemExit("delete is not an icon button")
+    if "recordingDetailsButton" not in dock or "recordingDetails" not in dock:
+        raise SystemExit("recordings have no larger details window")
+
+    theme = read("frontend/data/themes/Yami.obt")
+    copy_rule = theme.split("#copyPromptButton", 1)
+    copy_padding = copy_rule[1].split("}", 1)[0] if len(copy_rule) > 1 else ""
+    if "padding" not in copy_padding or "18px" not in copy_padding:
+        raise SystemExit("the copy menu arrow has no reserved space")
+    if "#copyPromptButton::menu-indicator" not in theme:
+        raise SystemExit("the copy menu arrow has no visible indicator")
+    light = read("frontend/data/themes/Yami_Light.ovt")
+    if ".icon-copy" not in theme or ".icon-copy" not in light:
+        raise SystemExit("the copy icon is missing from a theme")
+    for icon in (
+        "frontend/data/themes/Dark/copy.svg",
+        "frontend/data/themes/Light/copy.svg",
+    ):
+        if not (ROOT / icon).is_file():
+            raise SystemExit(f"missing {icon}")
 
     for locale in ("frontend/data/locale/en-US.ini", "frontend/data/locale/de-DE.ini"):
         for key in (
+            "Basic.Recordings.Details",
+            "Basic.Recordings.DetailsTitle",
+            "Basic.Recordings.DetailsHint",
+            "Basic.Recordings.Audio",
             "Basic.Recordings.Rename",
             "Basic.Recordings.RenameTitle",
             "Basic.Recordings.RenamePrompt",

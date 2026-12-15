@@ -6,9 +6,11 @@
 #include <utility/recordings/RecordingFiles.hpp>
 #include <utility/vertical/VerticalModel.hpp>
 
+#include <QAbstractButton>
 #include <QClipboard>
 #include <QCryptographicHash>
 #include <QDesktopServices>
+#include <QDialog>
 #include <QDir>
 #include <QFileInfo>
 #include <QGuiApplication>
@@ -25,6 +27,7 @@
 #include <QProcess>
 #include <QPushButton>
 #include <QShowEvent>
+#include <QSizePolicy>
 #include <QStandardPaths>
 #include <QToolButton>
 #include <QUrl>
@@ -317,6 +320,14 @@ RecordingsDock::RecordingsDock(QWidget *parent) : QWidget(parent)
 	auto *openDir = new QPushButton(QTStr("Basic.Recordings.OpenDirectory"), this);
 	auto *cloud = new QPushButton(QTStr("Basic.CloudSync.Open"), this);
 	cloud->setObjectName(QStringLiteral("cloudSyncOpen"));
+	auto *details = new QToolButton(this);
+	details->setObjectName(QStringLiteral("recordingDetailsButton"));
+	details->setProperty("class", QStringLiteral("icon-popout"));
+	details->setToolButtonStyle(Qt::ToolButtonIconOnly);
+	details->setToolTip(QTStr("Basic.Recordings.Details"));
+	details->setAccessibleName(QTStr("Basic.Recordings.Details"));
+	details->setFixedSize(28, 28);
+	details->setIconSize(QSize(16, 16));
 	connect(refresh, &QPushButton::clicked, this, &RecordingsDock::Refresh);
 	connect(openDir, &QPushButton::clicked, this, [this]() {
 		if (directorySource) {
@@ -328,11 +339,13 @@ RecordingsDock::RecordingsDock(QWidget *parent) : QWidget(parent)
 			openCloudSettings();
 		}
 	});
+	connect(details, &QToolButton::clicked, this, &RecordingsDock::OpenDetails);
 
 	auto *buttons = new QHBoxLayout();
 	buttons->addWidget(refresh);
 	buttons->addWidget(openDir);
 	buttons->addWidget(cloud);
+	buttons->addWidget(details);
 	buttons->addStretch();
 
 	list = new QListWidget(this);
@@ -359,6 +372,9 @@ void RecordingsDock::Refresh()
 
 	if (directory.isEmpty()) {
 		summary->setText(QTStr("Basic.Recordings.NoDirectory"));
+		if (detailsList) {
+			detailsList->clear();
+		}
 		return;
 	}
 
@@ -387,165 +403,245 @@ void RecordingsDock::Refresh()
 	summary->setText(QTStr("Basic.Recordings.Directory").arg(directory).arg(static_cast<int>(views.size())));
 
 	for (const auto &view : views) {
-		auto *item = new QListWidgetItem(list);
-		item->setSizeHint(QSize(0, 88));
-		auto *row = new QWidget(list);
-		auto *rowLayout = new QHBoxLayout(row);
-		rowLayout->setContentsMargins(4, 2, 4, 2);
-
-		auto *preview = new QLabel(row);
-		preview->setFixedSize(96, 54);
-		preview->setAlignment(Qt::AlignCenter);
-		if (!view.normalPath.empty()) {
-			previews->Add(preview, QString::fromStdString(view.normalPath));
-		} else if (!view.verticalPath.empty()) {
-			previews->Add(preview, QString::fromStdString(view.verticalPath));
-		} else {
-			const std::string thumb = !view.normalThumbnail.empty() ? view.normalThumbnail
-										: view.verticalThumbnail;
-			const QPixmap picture(QString::fromStdString(thumb));
-			if (!picture.isNull()) {
-				preview->setPixmap(
-					picture.scaled(preview->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
-			}
-		}
-
-		const bool pending = cloudPending && ((!view.normalPath.empty() && cloudPending(view.normalPath)) ||
-						      (!view.verticalPath.empty() && cloudPending(view.verticalPath)) ||
-						      (!view.audioPath.empty() && cloudPending(view.audioPath)));
-		const bool localMedia = !view.normalPath.empty() || !view.verticalPath.empty();
-		const bool remoteMedia = view.normalInCloud || view.verticalInCloud;
-		const QString status = pending                        ? QTStr("Basic.Recordings.StatusUploading")
-				       : (!localMedia && remoteMedia) ? QTStr("Basic.Recordings.StatusCloud")
-								      : QTStr("Basic.Recordings.StatusLocal");
-
-		auto *name = new QLabel(QString::fromStdString(view.name), row);
-		name->setMinimumWidth(120);
-		auto *state = new QLabel(status, row);
-
-		OBS::Vertical::RecordingTake localTake;
-		localTake.name = view.name;
-		localTake.normalPath = view.normalPath;
-		localTake.verticalPath = view.verticalPath;
-		localTake.normalBytes = view.normalBytes;
-		localTake.verticalBytes = view.verticalBytes;
-		auto *rename = new QPushButton(QTStr("Basic.Recordings.Rename"), row);
-		rename->setEnabled(localMedia);
-		if (localMedia) {
-			connect(rename, &QPushButton::clicked, this,
-				[this, localTake]() { RequestRename(this, localTake); });
-		}
-
-		const QString audioFile = LocalAudio(directory, QString::fromStdString(view.name));
-		const OBS::Prompts::Fields fields =
-			FieldsFor(view.name, view.normalPath, view.verticalPath, audioFile.toStdString());
-		OBS::Recordings::TakeFiles takeFiles;
-		takeFiles.normalPath = view.normalPath;
-		takeFiles.verticalPath = view.verticalPath;
-		takeFiles.audioPath = audioFile.toStdString();
-		const QString takeName = QString::fromStdString(view.name);
-
-		auto *copy = new QToolButton(row);
-		copy->setObjectName(QStringLiteral("copyPromptButton"));
-		copy->setText(QTStr("Basic.Recordings.Copy"));
-		copy->setPopupMode(QToolButton::InstantPopup);
-		auto *copyMenu = new QMenu(copy);
-		copy->setMenu(copyMenu);
-		connect(copyMenu, &QMenu::aboutToShow, this, [this, copyMenu, fields]() {
-			copyMenu->clear();
-			FillPromptMenu(
-				copyMenu, this, fields,
-				[this]() {
-					if (openPromptSettings) {
-						openPromptSettings();
-					}
-				},
-				std::function<void()>{});
-		});
-
-		auto *remove = new QPushButton(QTStr("Basic.Recordings.Delete"), row);
-		remove->setEnabled(localMedia);
-		if (localMedia) {
-			connect(remove, &QPushButton::clicked, this, [this, takeName, takeFiles, pending]() {
-				RequestDelete(this, takeName, takeFiles, pending);
-			});
-		}
-
-		auto showMenu = [this, fields, takeName, takeFiles, localMedia, pending](QWidget *widget,
-											 const QPoint &pos) {
-			QMenu menu(widget);
-			FillPromptMenu(
-				&menu, this, fields,
-				[this]() {
-					if (openPromptSettings) {
-						openPromptSettings();
-					}
-				},
-				localMedia ? std::function<void()>([this, takeName, takeFiles, pending]() {
-					RequestDelete(this, takeName, takeFiles, pending);
-				})
-					   : std::function<void()>{});
-			menu.exec(widget->mapToGlobal(pos));
-		};
-		row->setContextMenuPolicy(Qt::CustomContextMenu);
-		preview->setContextMenuPolicy(Qt::CustomContextMenu);
-		name->setContextMenuPolicy(Qt::CustomContextMenu);
-		connect(row, &QWidget::customContextMenuRequested, this,
-			[showMenu, row](const QPoint &pos) { showMenu(row, pos); });
-		connect(preview, &QWidget::customContextMenuRequested, this,
-			[showMenu, preview](const QPoint &pos) { showMenu(preview, pos); });
-		connect(name, &QWidget::customContextMenuRequested, this,
-			[showMenu, name](const QPoint &pos) { showMenu(name, pos); });
-
-		auto *actions = new QHBoxLayout();
-		actions->setContentsMargins(0, 0, 0, 0);
-		actions->addWidget(rename);
-		actions->addWidget(copy);
-		actions->addWidget(remove);
-		auto addMedia = [this, row, actions, directory](const QString &label, const std::string &localPath,
-								uint64_t bytes, bool inCloud, const std::string &key) {
-			if (!localPath.empty()) {
-				actions->addWidget(
-					MakeOpenButton(label, QString::fromStdString(localPath), bytes, row));
-				return;
-			}
-			if (!inCloud || key.empty()) {
-				actions->addWidget(MakeOpenButton(label, QString(), 0, row));
-				return;
-			}
-			auto *button = new QToolButton(row);
-			button->setAutoRaise(true);
-			button->setText(QTStr("Basic.Recordings.Download"));
-			button->setToolTip(label);
-			button->setEnabled(!(cloudPending && cloudPending(key)));
-			connect(button, &QToolButton::clicked, this, [this, key, directory]() {
-				if (!cloudDownload) {
-					return;
-				}
-				std::string filename = key;
-				const auto slash = filename.find_last_of('/');
-				if (slash != std::string::npos) {
-					filename = filename.substr(slash + 1);
-				}
-				cloudDownload(key,
-					      QDir(directory).filePath(QString::fromStdString(filename)).toStdString());
-			});
-			actions->addWidget(button);
-		};
-		addMedia(QTStr("Basic.Recordings.Normal"), view.normalPath, view.normalBytes, view.normalInCloud,
-			 view.normalKey);
-		addMedia(QTStr("Basic.Recordings.Vertical"), view.verticalPath, view.verticalBytes,
-			 view.verticalInCloud, view.verticalKey);
-		actions->addStretch();
-
-		auto *textColumn = new QVBoxLayout();
-		textColumn->setContentsMargins(0, 0, 0, 0);
-		textColumn->addWidget(name);
-		textColumn->addWidget(state);
-		textColumn->addLayout(actions);
-
-		rowLayout->addWidget(preview);
-		rowLayout->addLayout(textColumn, 1);
-		list->setItemWidget(item, row);
+		AddTakeRow(list, directory, view, false);
 	}
+	if (detailsList) {
+		detailsList->clear();
+		for (const auto &view : views) {
+			AddTakeRow(detailsList, directory, view, true);
+		}
+	}
+}
+
+void RecordingsDock::OpenDetails()
+{
+	if (!detailsDialog) {
+		auto *dialog = new QDialog(this);
+		dialog->setObjectName(QStringLiteral("recordingDetails"));
+		dialog->setAttribute(Qt::WA_DeleteOnClose);
+		dialog->setWindowTitle(QTStr("Basic.Recordings.DetailsTitle"));
+		dialog->resize(860, 560);
+		detailsList = new QListWidget(dialog);
+		auto *layout = new QVBoxLayout(dialog);
+		auto *hint = new QLabel(QTStr("Basic.Recordings.DetailsHint"), dialog);
+		hint->setWordWrap(true);
+		layout->addWidget(hint);
+		layout->addWidget(detailsList);
+		detailsDialog = dialog;
+		connect(dialog, &QObject::destroyed, this, [this]() { detailsList = nullptr; });
+	}
+	detailsDialog->show();
+	detailsDialog->raise();
+	detailsDialog->activateWindow();
+	Refresh();
+}
+
+void RecordingsDock::AddTakeRow(QListWidget *target, const QString &directory, const OBS::Cloud::TakeView &view,
+				bool detailed)
+{
+	auto *item = new QListWidgetItem(target);
+	item->setSizeHint(QSize(0, detailed ? 220 : 88));
+	auto *row = new QWidget(target);
+	auto *rowLayout = new QHBoxLayout(row);
+	rowLayout->setContentsMargins(4, 2, 4, 2);
+
+	auto *preview = new QLabel(row);
+	preview->setFixedSize(96, 54);
+	preview->setAlignment(Qt::AlignCenter);
+	if (!view.normalPath.empty()) {
+		previews->Add(preview, QString::fromStdString(view.normalPath));
+	} else if (!view.verticalPath.empty()) {
+		previews->Add(preview, QString::fromStdString(view.verticalPath));
+	} else {
+		const std::string thumb = !view.normalThumbnail.empty() ? view.normalThumbnail
+									: view.verticalThumbnail;
+		const QPixmap picture(QString::fromStdString(thumb));
+		if (!picture.isNull()) {
+			preview->setPixmap(
+				picture.scaled(preview->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
+		}
+	}
+
+	const bool pending = cloudPending && ((!view.normalPath.empty() && cloudPending(view.normalPath)) ||
+					      (!view.verticalPath.empty() && cloudPending(view.verticalPath)) ||
+					      (!view.audioPath.empty() && cloudPending(view.audioPath)));
+	const bool localMedia = !view.normalPath.empty() || !view.verticalPath.empty();
+	const bool remoteMedia = view.normalInCloud || view.verticalInCloud;
+	const QString status = pending                        ? QTStr("Basic.Recordings.StatusUploading")
+			       : (!localMedia && remoteMedia) ? QTStr("Basic.Recordings.StatusCloud")
+							      : QTStr("Basic.Recordings.StatusLocal");
+
+	auto *name = new QLabel(QString::fromStdString(view.name), row);
+	name->setMinimumWidth(detailed ? 160 : 48);
+	name->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+	auto *state = new QLabel(status, row);
+
+	OBS::Vertical::RecordingTake localTake;
+	localTake.name = view.name;
+	localTake.normalPath = view.normalPath;
+	localTake.verticalPath = view.verticalPath;
+	localTake.normalBytes = view.normalBytes;
+	localTake.verticalBytes = view.verticalBytes;
+	auto *rename = new QPushButton(QTStr("Basic.Recordings.Rename"), row);
+	rename->setEnabled(localMedia);
+	if (localMedia) {
+		connect(rename, &QPushButton::clicked, this,
+			[this, localTake]() { RequestRename(this, localTake); });
+	}
+
+	const QString audioFile = LocalAudio(directory, QString::fromStdString(view.name));
+	const OBS::Prompts::Fields fields =
+		FieldsFor(view.name, view.normalPath, view.verticalPath, audioFile.toStdString());
+	OBS::Recordings::TakeFiles takeFiles;
+	takeFiles.normalPath = view.normalPath;
+	takeFiles.verticalPath = view.verticalPath;
+	takeFiles.audioPath = audioFile.toStdString();
+	const QString takeName = QString::fromStdString(view.name);
+
+	auto *copy = new QToolButton(row);
+	copy->setObjectName(QStringLiteral("copyPromptButton"));
+	copy->setProperty(QStringLiteral("class"), QStringLiteral("icon-copy"));
+	copy->setToolButtonStyle(Qt::ToolButtonIconOnly);
+	copy->setToolTip(QTStr("Basic.Recordings.Copy"));
+	copy->setAccessibleName(QTStr("Basic.Recordings.Copy"));
+	copy->setIconSize(QSize(16, 16));
+	copy->setFixedSize(44, 28);
+	copy->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+	copy->setPopupMode(QToolButton::InstantPopup);
+	auto *copyMenu = new QMenu(copy);
+	copy->setMenu(copyMenu);
+	connect(copyMenu, &QMenu::aboutToShow, this, [this, copyMenu, fields]() {
+		copyMenu->clear();
+		FillPromptMenu(
+			copyMenu, this, fields,
+			[this]() {
+				if (openPromptSettings) {
+					openPromptSettings();
+				}
+			},
+			std::function<void()>{});
+	});
+
+	QAbstractButton *remove = nullptr;
+	if (detailed) {
+		auto *button = new QPushButton(QTStr("Basic.Recordings.Delete"), row);
+		button->setObjectName(QStringLiteral("deleteRecordingButton"));
+		remove = button;
+	} else {
+		auto *button = new QToolButton(row);
+		button->setObjectName(QStringLiteral("deleteRecordingButton"));
+		button->setProperty(QStringLiteral("class"), QStringLiteral("icon-trash"));
+		button->setToolButtonStyle(Qt::ToolButtonIconOnly);
+		button->setToolTip(QTStr("Basic.Recordings.Delete"));
+		button->setAccessibleName(QTStr("Basic.Recordings.Delete"));
+		button->setIconSize(QSize(16, 16));
+		button->setFixedSize(28, 28);
+		button->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+		remove = button;
+	}
+	remove->setEnabled(localMedia);
+	if (localMedia) {
+		connect(remove, &QAbstractButton::clicked, this, [this, takeName, takeFiles, pending]() {
+			RequestDelete(this, takeName, takeFiles, pending);
+		});
+	}
+
+	auto showMenu = [this, fields, takeName, takeFiles, localMedia, pending](QWidget *widget,
+										 const QPoint &pos) {
+		QMenu menu(widget);
+		FillPromptMenu(
+			&menu, this, fields,
+			[this]() {
+				if (openPromptSettings) {
+					openPromptSettings();
+				}
+			},
+			localMedia ? std::function<void()>([this, takeName, takeFiles, pending]() {
+				RequestDelete(this, takeName, takeFiles, pending);
+			})
+				   : std::function<void()>{});
+		menu.exec(widget->mapToGlobal(pos));
+	};
+	row->setContextMenuPolicy(Qt::CustomContextMenu);
+	preview->setContextMenuPolicy(Qt::CustomContextMenu);
+	name->setContextMenuPolicy(Qt::CustomContextMenu);
+	connect(row, &QWidget::customContextMenuRequested, this,
+		[showMenu, row](const QPoint &pos) { showMenu(row, pos); });
+	connect(preview, &QWidget::customContextMenuRequested, this,
+		[showMenu, preview](const QPoint &pos) { showMenu(preview, pos); });
+	connect(name, &QWidget::customContextMenuRequested, this,
+		[showMenu, name](const QPoint &pos) { showMenu(name, pos); });
+
+	auto *actions = new QHBoxLayout();
+	actions->setContentsMargins(0, 0, 0, 0);
+	actions->addWidget(rename);
+	actions->addWidget(copy);
+	actions->addWidget(remove);
+	auto addMedia = [this, row, actions, directory](const QString &label, const std::string &localPath,
+							uint64_t bytes, bool inCloud, const std::string &key) {
+		if (!localPath.empty()) {
+			actions->addWidget(
+				MakeOpenButton(label, QString::fromStdString(localPath), bytes, row));
+			return;
+		}
+		if (!inCloud || key.empty()) {
+			actions->addWidget(MakeOpenButton(label, QString(), 0, row));
+			return;
+		}
+		auto *button = new QToolButton(row);
+		button->setAutoRaise(true);
+		button->setText(QTStr("Basic.Recordings.Download"));
+		button->setToolTip(label);
+		button->setEnabled(!(cloudPending && cloudPending(key)));
+		connect(button, &QToolButton::clicked, this, [this, key, directory]() {
+			if (!cloudDownload) {
+				return;
+			}
+			std::string filename = key;
+			const auto slash = filename.find_last_of('/');
+			if (slash != std::string::npos) {
+				filename = filename.substr(slash + 1);
+			}
+			cloudDownload(key,
+				      QDir(directory).filePath(QString::fromStdString(filename)).toStdString());
+		});
+		actions->addWidget(button);
+	};
+	addMedia(QTStr("Basic.Recordings.Normal"), view.normalPath, view.normalBytes, view.normalInCloud,
+		 view.normalKey);
+	addMedia(QTStr("Basic.Recordings.Vertical"), view.verticalPath, view.verticalBytes,
+		 view.verticalInCloud, view.verticalKey);
+	actions->addStretch();
+
+	auto *textColumn = new QVBoxLayout();
+	textColumn->setContentsMargins(0, 0, 0, 0);
+	textColumn->addWidget(name);
+	textColumn->addWidget(state);
+	if (detailed) {
+		const auto describe = [](const QString &label, const std::string &path, uint64_t bytes, bool sized) {
+			if (path.empty()) {
+				return label + QStringLiteral(" —");
+			}
+			QString line = label;
+			if (sized) {
+				line += QStringLiteral(" · ") + FormatBytes(bytes);
+			}
+			return line + QStringLiteral("\n") + QString::fromStdString(path);
+		};
+		const QString paths =
+			describe(QTStr("Basic.Recordings.Normal"), view.normalPath, view.normalBytes, true) +
+			QStringLiteral("\n") +
+			describe(QTStr("Basic.Recordings.Vertical"), view.verticalPath, view.verticalBytes, true) +
+			QStringLiteral("\n") +
+			describe(QTStr("Basic.Recordings.Audio"), audioFile.toStdString(), 0, false);
+		auto *pathLabel = new QLabel(paths, row);
+		pathLabel->setWordWrap(true);
+		pathLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
+		textColumn->addWidget(pathLabel);
+	}
+	textColumn->addLayout(actions);
+
+	rowLayout->addWidget(preview);
+	rowLayout->addLayout(textColumn, 1);
+	target->setItemWidget(item, row);
 }

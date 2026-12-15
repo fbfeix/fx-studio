@@ -1,10 +1,14 @@
 #pragma once
 
+#include <QPointer>
 #include <QWidget>
 
 #include <functional>
 #include <string>
 
+#include <utility/cloud/CloudStore.hpp>
+
+class QDialog;
 class QLabel;
 class QListWidget;
 class PreviewQueue;
@@ -36,11 +40,13 @@ public:
 
 public slots:
 	void Refresh();
+	void OpenDetails();
 
 protected:
 	void showEvent(QShowEvent *event) override;
 
 private:
+	void AddTakeRow(QListWidget *target, const QString &directory, const OBS::Cloud::TakeView &view, bool detailed);
 	std::function<QString()> directorySource;
 	std::function<void()> openCloudSettings;
 	std::function<void()> openPromptSettings;
@@ -50,4 +56,6 @@ private:
 	QLabel *summary = nullptr;
 	QListWidget *list = nullptr;
 	PreviewQueue *previews = nullptr;
+	QPointer<QDialog> detailsDialog;
+	QListWidget *detailsList = nullptr;
 };

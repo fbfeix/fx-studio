@@ -181,6 +181,18 @@ QPushButton#sourceFiltersButton {
     qproperty-icon: url(theme:Light/trash.svg);
 }
 
+.icon-copy {
+    qproperty-icon: url(theme:Light/copy.svg);
+}
+
+.icon-popout {
+    qproperty-icon: url(theme:Light/popout.svg);
+}
+
+#copyPromptButton::menu-indicator {
+    image: url(theme:Light/collapse.svg);
+}
+
 .icon-clear {
     qproperty-icon: url(theme:Light/entry-clear.svg);
 }
