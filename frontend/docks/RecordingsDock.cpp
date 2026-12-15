@@ -453,8 +453,7 @@ void RecordingsDock::AddTakeRow(QListWidget *target, const QString &directory, c
 	} else if (!view.verticalPath.empty()) {
 		previews->Add(preview, QString::fromStdString(view.verticalPath));
 	} else {
-		const std::string thumb = !view.normalThumbnail.empty() ? view.normalThumbnail
-									: view.verticalThumbnail;
+		const std::string thumb = !view.normalThumbnail.empty() ? view.normalThumbnail : view.verticalThumbnail;
 		const QPixmap picture(QString::fromStdString(thumb));
 		if (!picture.isNull()) {
 			preview->setPixmap(
@@ -485,8 +484,7 @@ void RecordingsDock::AddTakeRow(QListWidget *target, const QString &directory, c
 	auto *rename = new QPushButton(QTStr("Basic.Recordings.Rename"), row);
 	rename->setEnabled(localMedia);
 	if (localMedia) {
-		connect(rename, &QPushButton::clicked, this,
-			[this, localTake]() { RequestRename(this, localTake); });
+		connect(rename, &QPushButton::clicked, this, [this, localTake]() { RequestRename(this, localTake); });
 	}
 
 	const QString audioFile = LocalAudio(directory, QString::fromStdString(view.name));
@@ -541,13 +539,11 @@ void RecordingsDock::AddTakeRow(QListWidget *target, const QString &directory, c
 	}
 	remove->setEnabled(localMedia);
 	if (localMedia) {
-		connect(remove, &QAbstractButton::clicked, this, [this, takeName, takeFiles, pending]() {
-			RequestDelete(this, takeName, takeFiles, pending);
-		});
+		connect(remove, &QAbstractButton::clicked, this,
+			[this, takeName, takeFiles, pending]() { RequestDelete(this, takeName, takeFiles, pending); });
 	}
 
-	auto showMenu = [this, fields, takeName, takeFiles, localMedia, pending](QWidget *widget,
-										 const QPoint &pos) {
+	auto showMenu = [this, fields, takeName, takeFiles, localMedia, pending](QWidget *widget, const QPoint &pos) {
 		QMenu menu(widget);
 		FillPromptMenu(
 			&menu, this, fields,
@@ -580,8 +576,7 @@ void RecordingsDock::AddTakeRow(QListWidget *target, const QString &directory, c
 	auto addMedia = [this, row, actions, directory](const QString &label, const std::string &localPath,
 							uint64_t bytes, bool inCloud, const std::string &key) {
 		if (!localPath.empty()) {
-			actions->addWidget(
-				MakeOpenButton(label, QString::fromStdString(localPath), bytes, row));
+			actions->addWidget(MakeOpenButton(label, QString::fromStdString(localPath), bytes, row));
 			return;
 		}
 		if (!inCloud || key.empty()) {
@@ -602,15 +597,14 @@ void RecordingsDock::AddTakeRow(QListWidget *target, const QString &directory, c
 			if (slash != std::string::npos) {
 				filename = filename.substr(slash + 1);
 			}
-			cloudDownload(key,
-				      QDir(directory).filePath(QString::fromStdString(filename)).toStdString());
+			cloudDownload(key, QDir(directory).filePath(QString::fromStdString(filename)).toStdString());
 		});
 		actions->addWidget(button);
 	};
 	addMedia(QTStr("Basic.Recordings.Normal"), view.normalPath, view.normalBytes, view.normalInCloud,
 		 view.normalKey);
-	addMedia(QTStr("Basic.Recordings.Vertical"), view.verticalPath, view.verticalBytes,
-		 view.verticalInCloud, view.verticalKey);
+	addMedia(QTStr("Basic.Recordings.Vertical"), view.verticalPath, view.verticalBytes, view.verticalInCloud,
+		 view.verticalKey);
 	actions->addStretch();
 
 	auto *textColumn = new QVBoxLayout();
