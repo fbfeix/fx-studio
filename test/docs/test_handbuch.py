@@ -209,6 +209,8 @@ def main():
         raise SystemExit("catalogue cover still describes a blurred desktop")
     if "Versionshinweise" not in yaml_block(manifest, "changelog"):
         raise SystemExit("catalogue changelog still describes the previous page")
+    if "Kopieren ein Symbol" not in yaml_block(manifest, "changelog"):
+        raise SystemExit("catalogue changelog does not describe the recording icons")
     german = read("docs/handbuch/pages/de/start.html")
     english = read("docs/handbuch/pages/en/start.html")
     if "festes Bild" not in german or "unscharf" in german:
@@ -224,14 +226,14 @@ def main():
         raise SystemExit("catalogue workflow does not use the repository secret")
     if "secrets.FXBASE_CLIENT_ID" not in catalogue or "secrets.FXBASE_CLIENT_SECRET" not in catalogue:
         raise SystemExit("catalogue workflow does not use the OAuth client")
-    if "--tag 0.0.5" not in catalogue:
-        raise SystemExit("catalogue workflow does not publish 0.0.5")
-    if "0.0.4-page" in catalogue:
+    if "--tag 0.0.6" not in catalogue:
+        raise SystemExit("catalogue workflow does not publish 0.0.6")
+    if "0.0.4-page" in catalogue or "--tag 0.0.5" in catalogue:
         raise SystemExit("catalogue workflow republishes a version that already exists")
     if "releases/latest/download" in catalogue:
         raise SystemExit("catalogue workflow follows a moving download")
-    if "releases/download/v0.0.5/OBS-Studio-Ubuntu-24.04-x86_64.deb" not in catalogue:
-        raise SystemExit("catalogue workflow does not point at the v0.0.5 package")
+    if "releases/download/v0.0.6/OBS-Studio-Ubuntu-24.04-x86_64.deb" not in catalogue:
+        raise SystemExit("catalogue workflow does not point at the v0.0.6 package")
     if "DELETE" in catalogue or "--replace" in catalogue:
         raise SystemExit("catalogue workflow deletes a published version")
     if "echo" in catalogue.lower():
