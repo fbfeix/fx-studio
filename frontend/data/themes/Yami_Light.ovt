@@ -185,12 +185,12 @@ QPushButton#sourceFiltersButton {
     qproperty-icon: url(theme:Light/copy.svg);
 }
 
-.icon-popout {
-    qproperty-icon: url(theme:Light/popout.svg);
+.icon-collapse {
+    qproperty-icon: url(theme:Light/collapse.svg);
 }
 
-#copyPromptButton::menu-indicator {
-    image: url(theme:Light/collapse.svg);
+.icon-popout {
+    qproperty-icon: url(theme:Light/popout.svg);
 }
 
 #recordingCard {

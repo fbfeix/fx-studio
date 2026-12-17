@@ -499,6 +499,10 @@
     qproperty-icon: url(theme:Dark/copy.svg);
 }
 
+.icon-collapse {
+    qproperty-icon: url(theme:Dark/collapse.svg);
+}
+
 .icon-popout {
     qproperty-icon: url(theme:Dark/popout.svg);
 }
@@ -1651,19 +1655,6 @@ QToolButton:disabled,
 .btn-tool:disabled {
     background-color: var(--button_bg_disabled);
     border-color: transparent;
-}
-
-#copyPromptButton {
-    padding: 4px 18px 4px 4px;
-}
-
-#copyPromptButton::menu-indicator {
-    image: url(theme:Dark/collapse.svg);
-    subcontrol-origin: padding;
-    subcontrol-position: center right;
-    width: 12px;
-    height: 12px;
-    right: 2px;
 }
 
 #recordingCard {

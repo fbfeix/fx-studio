@@ -513,18 +513,9 @@ void RecordingsDock::AddTakeRow(QListWidget *target, const QString &directory, c
 	takeFiles.audioPath = audioFile.toStdString();
 	const QString takeName = QString::fromStdString(view.name);
 
-	auto *copy = new QToolButton(row);
-	copy->setObjectName(QStringLiteral("copyPromptButton"));
-	copy->setProperty("class", "icon-copy");
-	copy->setToolButtonStyle(Qt::ToolButtonIconOnly);
-	copy->setToolTip(QTStr("Basic.Recordings.Copy"));
-	copy->setAccessibleName(QTStr("Basic.Recordings.Copy"));
-	copy->setIconSize(QSize(16, 16));
-	copy->setFixedSize(44, 28);
-	copy->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
-	copy->setPopupMode(QToolButton::InstantPopup);
+	auto *copy = IconButton(row, "copyPromptButton", "icon-copy", QTStr("Basic.Recordings.Copy"));
+	auto *copyArrow = IconButton(row, "copyPromptArrow", "icon-collapse", QTStr("Basic.Recordings.Copy"));
 	auto *copyMenu = new QMenu(copy);
-	copy->setMenu(copyMenu);
 	connect(copyMenu, &QMenu::aboutToShow, this, [this, copyMenu, fields]() {
 		copyMenu->clear();
 		FillPromptMenu(
@@ -536,6 +527,11 @@ void RecordingsDock::AddTakeRow(QListWidget *target, const QString &directory, c
 			},
 			std::function<void()>{});
 	});
+	const auto popupCopyMenu = [copyArrow, copyMenu]() {
+		copyMenu->popup(copyArrow->mapToGlobal(QPoint(0, copyArrow->height())));
+	};
+	connect(copy, &QToolButton::clicked, this, popupCopyMenu);
+	connect(copyArrow, &QToolButton::clicked, this, popupCopyMenu);
 
 	const QString primaryPath =
 		QString::fromStdString(!view.normalPath.empty() ? view.normalPath : view.verticalPath);
@@ -556,9 +552,7 @@ void RecordingsDock::AddTakeRow(QListWidget *target, const QString &directory, c
 	}
 
 	auto *more = IconButton(row, "moreRecordingButton", "icon-dots", QTStr("Basic.Recordings.More"));
-	more->setPopupMode(QToolButton::InstantPopup);
 	auto *moreMenu = new QMenu(more);
-	more->setMenu(moreMenu);
 	connect(moreMenu, &QMenu::aboutToShow, this, [this, moreMenu, localTake, localMedia, otherPath]() {
 		moreMenu->clear();
 		if (localMedia) {
@@ -570,6 +564,8 @@ void RecordingsDock::AddTakeRow(QListWidget *target, const QString &directory, c
 					    [otherPath]() { OpenRecording(otherPath); });
 		}
 	});
+	connect(more, &QToolButton::clicked, this,
+		[more, moreMenu]() { moreMenu->popup(more->mapToGlobal(QPoint(0, more->height()))); });
 
 	auto showMenu = [this, fields, takeName, takeFiles, localMedia, pending](QWidget *widget, const QPoint &pos) {
 		QMenu menu(widget);
@@ -619,7 +615,12 @@ void RecordingsDock::AddTakeRow(QListWidget *target, const QString &directory, c
 		});
 		actions->addWidget(download);
 	}
-	actions->addWidget(copy);
+	auto *copyActions = new QHBoxLayout();
+	copyActions->setContentsMargins(0, 0, 0, 0);
+	copyActions->setSpacing(2);
+	copyActions->addWidget(copy);
+	copyActions->addWidget(copyArrow);
+	actions->addLayout(copyActions);
 	actions->addWidget(remove);
 	actions->addWidget(more);
 	actions->addStretch();

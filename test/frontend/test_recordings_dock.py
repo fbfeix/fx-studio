@@ -30,6 +30,10 @@ def main():
         raise SystemExit("recordings have no preview image")
     if "copyPromptButton" not in dock or "icon-copy" not in dock or "copy->setText" in dock:
         raise SystemExit("copy is not an icon button")
+    if "copy->setMenu" in dock or "copy->setPopupMode" in dock:
+        raise SystemExit("the copy menu arrow hangs under the icon")
+    if "copyPromptArrow" not in dock or "icon-collapse" not in dock:
+        raise SystemExit("the copy arrow is not beside the icon")
     if "setProperty(QStringLiteral" in dock:
         raise SystemExit("setProperty needs a C string for the property name")
     if "deleteRecordingButton" not in dock or "icon-trash" not in dock:
@@ -46,13 +50,9 @@ def main():
         raise SystemExit("recordings have no larger details window")
 
     theme = read("frontend/data/themes/Yami.obt")
-    copy_rule = theme.split("#copyPromptButton", 1)
-    copy_padding = copy_rule[1].split("}", 1)[0] if len(copy_rule) > 1 else ""
-    if "padding" not in copy_padding or "18px" not in copy_padding:
-        raise SystemExit("the copy menu arrow has no reserved space")
-    if "#copyPromptButton::menu-indicator" not in theme:
-        raise SystemExit("the copy menu arrow has no visible indicator")
     light = read("frontend/data/themes/Yami_Light.ovt")
+    if ".icon-collapse" not in theme or ".icon-collapse" not in light:
+        raise SystemExit("the copy arrow icon is missing from a theme")
     if ".icon-dots" not in theme or ".icon-dots" not in light:
         raise SystemExit("the more icon is missing from a theme")
     if ".icon-copy" not in theme or ".icon-copy" not in light:
