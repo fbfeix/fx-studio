@@ -34,6 +34,14 @@ def main():
         raise SystemExit("setProperty needs a C string for the property name")
     if "deleteRecordingButton" not in dock or "icon-trash" not in dock:
         raise SystemExit("delete is not an icon button")
+    if "openRecordingButton" not in dock or "icon-media-play" not in dock:
+        raise SystemExit("the recording cannot be opened from the card")
+    if "moreRecordingButton" not in dock or "icon-dots" not in dock:
+        raise SystemExit("rename is not in the more menu")
+    if ": 112" not in dock or ": 63" not in dock:
+        raise SystemExit("the preview is still the cramped thumbnail")
+    if 'label + QStringLiteral(" · ") + FormatBytes' in dock:
+        raise SystemExit("the size is still written on a button")
     if "recordingDetailsButton" not in dock or "recordingDetails" not in dock:
         raise SystemExit("recordings have no larger details window")
 
@@ -45,6 +53,8 @@ def main():
     if "#copyPromptButton::menu-indicator" not in theme:
         raise SystemExit("the copy menu arrow has no visible indicator")
     light = read("frontend/data/themes/Yami_Light.ovt")
+    if ".icon-dots" not in theme or ".icon-dots" not in light:
+        raise SystemExit("the more icon is missing from a theme")
     if ".icon-copy" not in theme or ".icon-copy" not in light:
         raise SystemExit("the copy icon is missing from a theme")
     for icon in (
@@ -60,6 +70,8 @@ def main():
             "Basic.Recordings.DetailsTitle",
             "Basic.Recordings.DetailsHint",
             "Basic.Recordings.Audio",
+            "Basic.Recordings.Open",
+            "Basic.Recordings.More",
             "Basic.Recordings.Rename",
             "Basic.Recordings.RenameTitle",
             "Basic.Recordings.RenamePrompt",

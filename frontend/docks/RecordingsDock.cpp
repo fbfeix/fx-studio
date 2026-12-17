@@ -6,7 +6,6 @@
 #include <utility/recordings/RecordingFiles.hpp>
 #include <utility/vertical/VerticalModel.hpp>
 
-#include <QAbstractButton>
 #include <QClipboard>
 #include <QCryptographicHash>
 #include <QDesktopServices>
@@ -28,6 +27,7 @@
 #include <QPushButton>
 #include <QShowEvent>
 #include <QSizePolicy>
+#include <QStringList>
 #include <QStandardPaths>
 #include <QToolButton>
 #include <QUrl>
@@ -51,19 +51,24 @@ QString FormatBytes(uint64_t bytes)
 	return QString::number(value, 'f', value >= 10.0 ? 0 : 1) + QStringLiteral(" ") + units[unit];
 }
 
-QToolButton *MakeOpenButton(const QString &label, const QString &path, uint64_t bytes, QWidget *parent)
+void OpenRecording(const QString &path)
+{
+	if (!path.isEmpty()) {
+		QDesktopServices::openUrl(QUrl::fromLocalFile(path));
+	}
+}
+
+QToolButton *IconButton(QWidget *parent, const char *objectName, const char *iconClass, const QString &label)
 {
 	auto *button = new QToolButton(parent);
-	button->setAutoRaise(true);
-	if (path.isEmpty()) {
-		button->setText(label + QStringLiteral(" —"));
-		button->setEnabled(false);
-		return button;
-	}
-	button->setText(label + QStringLiteral(" · ") + FormatBytes(bytes));
-	button->setToolTip(path);
-	QObject::connect(button, &QToolButton::clicked, button,
-			 [path]() { QDesktopServices::openUrl(QUrl::fromLocalFile(path)); });
+	button->setObjectName(QString::fromUtf8(objectName));
+	button->setProperty("class", iconClass);
+	button->setToolButtonStyle(Qt::ToolButtonIconOnly);
+	button->setToolTip(label);
+	button->setAccessibleName(label);
+	button->setIconSize(QSize(16, 16));
+	button->setFixedSize(28, 28);
+	button->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
 	return button;
 }
 
@@ -287,7 +292,7 @@ private:
 			    {QStringLiteral("-hide_banner"), QStringLiteral("-loglevel"), QStringLiteral("error"),
 			     QStringLiteral("-ss"), QStringLiteral("0.5"), QStringLiteral("-i"), job.video,
 			     QStringLiteral("-frames:v"), QStringLiteral("1"), QStringLiteral("-vf"),
-			     QStringLiteral("scale=96:54:force_original_aspect_ratio=decrease"), QStringLiteral("-y"),
+			     QStringLiteral("scale=320:180:force_original_aspect_ratio=decrease"), QStringLiteral("-y"),
 			     job.cache});
 	}
 
@@ -308,7 +313,7 @@ QString RecordingsDock::PreviewCacheFile(const QString &video)
 	const QString directory =
 		QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + QStringLiteral("/recording-thumbs");
 	QDir().mkpath(directory);
-	return directory + QStringLiteral("/") + QString::fromLatin1(hash) + QStringLiteral(".jpg");
+	return directory + QStringLiteral("/") + QString::fromLatin1(hash) + QStringLiteral("-320.jpg");
 }
 
 RecordingsDock::RecordingsDock(QWidget *parent) : QWidget(parent)
@@ -440,13 +445,14 @@ void RecordingsDock::AddTakeRow(QListWidget *target, const QString &directory, c
 				bool detailed)
 {
 	auto *item = new QListWidgetItem(target);
-	item->setSizeHint(QSize(0, detailed ? 220 : 88));
+	item->setSizeHint(QSize(0, detailed ? 300 : 152));
 	auto *row = new QWidget(target);
+	row->setObjectName(QStringLiteral("recordingCard"));
 	auto *rowLayout = new QHBoxLayout(row);
-	rowLayout->setContentsMargins(4, 2, 4, 2);
+	rowLayout->setContentsMargins(8, 8, 8, 8);
 
 	auto *preview = new QLabel(row);
-	preview->setFixedSize(96, 54);
+	preview->setFixedSize(detailed ? 160 : 112, detailed ? 90 : 63);
 	preview->setAlignment(Qt::AlignCenter);
 	if (!view.normalPath.empty()) {
 		previews->Add(preview, QString::fromStdString(view.normalPath));
@@ -470,10 +476,26 @@ void RecordingsDock::AddTakeRow(QListWidget *target, const QString &directory, c
 			       : (!localMedia && remoteMedia) ? QTStr("Basic.Recordings.StatusCloud")
 							      : QTStr("Basic.Recordings.StatusLocal");
 
-	auto *name = new QLabel(QString::fromStdString(view.name), row);
-	name->setMinimumWidth(detailed ? 160 : 48);
+	QString title = QString::fromStdString(view.name);
+	if (!view.normalPath.empty()) {
+		title = QFileInfo(QString::fromStdString(view.normalPath)).fileName();
+	} else if (!view.verticalPath.empty()) {
+		title = QFileInfo(QString::fromStdString(view.verticalPath)).fileName();
+	}
+	auto *name = new QLabel(title, row);
+	name->setWordWrap(true);
+	name->setToolTip(title);
 	name->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
-	auto *state = new QLabel(status, row);
+	QStringList facts;
+	facts << status;
+	if (!view.normalPath.empty()) {
+		facts << QTStr("Basic.Recordings.Normal") + QStringLiteral(" ") + FormatBytes(view.normalBytes);
+	}
+	if (!view.verticalPath.empty()) {
+		facts << QTStr("Basic.Recordings.Vertical") + QStringLiteral(" ") + FormatBytes(view.verticalBytes);
+	}
+	auto *state = new QLabel(facts.join(QStringLiteral(" · ")), row);
+	state->setWordWrap(true);
 
 	OBS::Vertical::RecordingTake localTake;
 	localTake.name = view.name;
@@ -481,11 +503,6 @@ void RecordingsDock::AddTakeRow(QListWidget *target, const QString &directory, c
 	localTake.verticalPath = view.verticalPath;
 	localTake.normalBytes = view.normalBytes;
 	localTake.verticalBytes = view.verticalBytes;
-	auto *rename = new QPushButton(QTStr("Basic.Recordings.Rename"), row);
-	rename->setEnabled(localMedia);
-	if (localMedia) {
-		connect(rename, &QPushButton::clicked, this, [this, localTake]() { RequestRename(this, localTake); });
-	}
 
 	const QString audioFile = LocalAudio(directory, QString::fromStdString(view.name));
 	const OBS::Prompts::Fields fields =
@@ -520,28 +537,39 @@ void RecordingsDock::AddTakeRow(QListWidget *target, const QString &directory, c
 			std::function<void()>{});
 	});
 
-	QAbstractButton *remove = nullptr;
-	if (detailed) {
-		auto *button = new QPushButton(QTStr("Basic.Recordings.Delete"), row);
-		button->setObjectName(QStringLiteral("deleteRecordingButton"));
-		remove = button;
-	} else {
-		auto *button = new QToolButton(row);
-		button->setObjectName(QStringLiteral("deleteRecordingButton"));
-		button->setProperty("class", "icon-trash");
-		button->setToolButtonStyle(Qt::ToolButtonIconOnly);
-		button->setToolTip(QTStr("Basic.Recordings.Delete"));
-		button->setAccessibleName(QTStr("Basic.Recordings.Delete"));
-		button->setIconSize(QSize(16, 16));
-		button->setFixedSize(28, 28);
-		button->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
-		remove = button;
+	const QString primaryPath =
+		QString::fromStdString(!view.normalPath.empty() ? view.normalPath : view.verticalPath);
+	const QString otherPath = QString::fromStdString(
+		!view.normalPath.empty() && !view.verticalPath.empty() ? view.verticalPath : std::string());
+	auto *open = IconButton(row, "openRecordingButton", "icon-media-play", QTStr("Basic.Recordings.Open"));
+	open->setEnabled(!primaryPath.isEmpty());
+	if (!primaryPath.isEmpty()) {
+		open->setToolTip(QTStr("Basic.Recordings.Open") + QStringLiteral("\n") + primaryPath);
+		connect(open, &QToolButton::clicked, this, [primaryPath]() { OpenRecording(primaryPath); });
 	}
+
+	auto *remove = IconButton(row, "deleteRecordingButton", "icon-trash", QTStr("Basic.Recordings.Delete"));
 	remove->setEnabled(localMedia);
 	if (localMedia) {
-		connect(remove, &QAbstractButton::clicked, this,
+		connect(remove, &QToolButton::clicked, this,
 			[this, takeName, takeFiles, pending]() { RequestDelete(this, takeName, takeFiles, pending); });
 	}
+
+	auto *more = IconButton(row, "moreRecordingButton", "icon-dots", QTStr("Basic.Recordings.More"));
+	more->setPopupMode(QToolButton::InstantPopup);
+	auto *moreMenu = new QMenu(more);
+	more->setMenu(moreMenu);
+	connect(moreMenu, &QMenu::aboutToShow, this, [this, moreMenu, localTake, localMedia, otherPath]() {
+		moreMenu->clear();
+		if (localMedia) {
+			moreMenu->addAction(QTStr("Basic.Recordings.Rename"), this,
+					    [this, localTake]() { RequestRename(this, localTake); });
+		}
+		if (!otherPath.isEmpty()) {
+			moreMenu->addAction(QTStr("Basic.Recordings.Vertical"), this,
+					    [otherPath]() { OpenRecording(otherPath); });
+		}
+	});
 
 	auto showMenu = [this, fields, takeName, takeFiles, localMedia, pending](QWidget *widget, const QPoint &pos) {
 		QMenu menu(widget);
@@ -570,26 +598,16 @@ void RecordingsDock::AddTakeRow(QListWidget *target, const QString &directory, c
 
 	auto *actions = new QHBoxLayout();
 	actions->setContentsMargins(0, 0, 0, 0);
-	actions->addWidget(rename);
-	actions->addWidget(copy);
-	actions->addWidget(remove);
-	auto addMedia = [this, row, actions, directory](const QString &label, const std::string &localPath,
-							uint64_t bytes, bool inCloud, const std::string &key) {
-		if (!localPath.empty()) {
-			actions->addWidget(MakeOpenButton(label, QString::fromStdString(localPath), bytes, row));
-			return;
-		}
-		if (!inCloud || key.empty()) {
-			actions->addWidget(MakeOpenButton(label, QString(), 0, row));
-			return;
-		}
-		auto *button = new QToolButton(row);
-		button->setAutoRaise(true);
-		button->setText(QTStr("Basic.Recordings.Download"));
-		button->setToolTip(label);
-		button->setEnabled(!(cloudPending && cloudPending(key)));
-		connect(button, &QToolButton::clicked, this, [this, key, directory]() {
-			if (!cloudDownload) {
+	actions->setSpacing(6);
+	actions->addWidget(open);
+	if (primaryPath.isEmpty() && (view.normalInCloud || view.verticalInCloud)) {
+		const std::string key = !view.normalKey.empty() ? view.normalKey : view.verticalKey;
+		auto *download = new QToolButton(row);
+		download->setText(QTStr("Basic.Recordings.Download"));
+		download->setToolTip(QTStr("Basic.Recordings.Download"));
+		download->setEnabled(!(key.empty() || (cloudPending && cloudPending(key))));
+		connect(download, &QToolButton::clicked, this, [this, key, directory]() {
+			if (!cloudDownload || key.empty()) {
 				return;
 			}
 			std::string filename = key;
@@ -599,12 +617,11 @@ void RecordingsDock::AddTakeRow(QListWidget *target, const QString &directory, c
 			}
 			cloudDownload(key, QDir(directory).filePath(QString::fromStdString(filename)).toStdString());
 		});
-		actions->addWidget(button);
-	};
-	addMedia(QTStr("Basic.Recordings.Normal"), view.normalPath, view.normalBytes, view.normalInCloud,
-		 view.normalKey);
-	addMedia(QTStr("Basic.Recordings.Vertical"), view.verticalPath, view.verticalBytes, view.verticalInCloud,
-		 view.verticalKey);
+		actions->addWidget(download);
+	}
+	actions->addWidget(copy);
+	actions->addWidget(remove);
+	actions->addWidget(more);
 	actions->addStretch();
 
 	auto *textColumn = new QVBoxLayout();

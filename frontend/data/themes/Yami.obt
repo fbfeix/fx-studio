@@ -515,6 +515,10 @@
     qproperty-icon: url(theme:Dark/dots-vert.svg);
 }
 
+.icon-dots {
+    qproperty-icon: url(theme:Dark/dots.svg);
+}
+
 .icon-refresh {
     qproperty-icon: url(theme:Dark/refresh.svg);
 }
@@ -1660,6 +1664,17 @@ QToolButton:disabled,
     width: 12px;
     height: 12px;
     right: 2px;
+}
+
+#recordingCard {
+    background-color: #1D1F26;
+    border: 1px solid #323540;
+    border-radius: 8px;
+}
+
+#deleteRecordingButton {
+    border: 1px solid #8C3A3A;
+    border-radius: 6px;
 }
 
 /* Sliders */

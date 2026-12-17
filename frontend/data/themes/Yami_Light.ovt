@@ -193,6 +193,15 @@ QPushButton#sourceFiltersButton {
     image: url(theme:Light/collapse.svg);
 }
 
+#recordingCard {
+    background-color: #F7F7F8;
+    border: 1px solid #D5D5DA;
+}
+
+#deleteRecordingButton {
+    border: 1px solid #A33B3B;
+}
+
 .icon-clear {
     qproperty-icon: url(theme:Light/entry-clear.svg);
 }
@@ -203,6 +212,10 @@ QPushButton#sourceFiltersButton {
 
 .icon-dots-vert {
     qproperty-icon: url(theme:Light/dots-vert.svg);
+}
+
+.icon-dots {
+    qproperty-icon: url(theme:Light/dots.svg);
 }
 
 .icon-refresh {
