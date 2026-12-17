@@ -71,7 +71,15 @@ def main():
                 "download.html",
                 'hreflang="de"',
             ],
-            "install.html": ["Not now", "1:0.0.1", "Ubuntu 24.04", "v0.0.5"],
+            "install.html": [
+                "Not now",
+                "1:0.0.1",
+                "Ubuntu 24.04",
+                "v0.0.5",
+                "curl -fL -o /tmp/OBS-Studio-Ubuntu-24.04-x86_64.deb",
+                "sudo apt install --reinstall /tmp/OBS-Studio-Ubuntu-24.04-x86_64.deb",
+                "Do not install the Ubuntu 26.04 package on Ubuntu 24.04.",
+            ],
             "recordings.html": ["{filename}", "Cancel", "images/recording-row.png"],
             "cloud.html": [
                 "S3",
@@ -97,7 +105,14 @@ def main():
                 "../images/window.png",
                 'hreflang="en"',
             ],
-            "de/installieren.html": ["Nicht jetzt", "1:0.0.1", "v0.0.5"],
+            "de/installieren.html": [
+                "Nicht jetzt",
+                "1:0.0.1",
+                "v0.0.5",
+                "curl -fL -o /tmp/OBS-Studio-Ubuntu-24.04-x86_64.deb",
+                "sudo apt install --reinstall /tmp/OBS-Studio-Ubuntu-24.04-x86_64.deb",
+                "Die Datei für Ubuntu 26.04 nicht auf Ubuntu 24.04 installieren.",
+            ],
             "de/aufnahmen.html": ["{filename}", "Abbrechen"],
             "de/updates.html": [
                 "Nach Updates suchen",

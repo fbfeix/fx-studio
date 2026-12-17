@@ -85,6 +85,31 @@ collect_installers() {
   write_update_manifest "${dest}"
 }
 
+release_notes() {
+  local tag
+  tag=$(release_tag) || return 1
+  cat <<EOF | sed "s/__TAG__/${tag}/g"
+FX Studio: https://fx-base.dev/solutions/fx-studio
+Install: https://fbfeix.github.io/fx-studio/install.html
+
+Ubuntu 24.04. The Debian package version stays 1:0.0.1, so apt needs --reinstall. Do not install the Ubuntu 26.04 package on Ubuntu 24.04. Quit FX Studio and start it again. The window title shows __TAG__.
+
+\`\`\`bash
+curl -fL -o /tmp/OBS-Studio-Ubuntu-24.04-x86_64.deb https://github.com/fbfeix/fx-studio/releases/download/__TAG__/OBS-Studio-Ubuntu-24.04-x86_64.deb
+sudo apt install --reinstall /tmp/OBS-Studio-Ubuntu-24.04-x86_64.deb
+\`\`\`
+
+Ubuntu 26.04:
+
+\`\`\`bash
+curl -fL -o /tmp/OBS-Studio-Ubuntu-26.04-x86_64.deb https://github.com/fbfeix/fx-studio/releases/download/__TAG__/OBS-Studio-Ubuntu-26.04-x86_64.deb
+sudo apt install --reinstall /tmp/OBS-Studio-Ubuntu-26.04-x86_64.deb
+\`\`\`
+
+macOS: open the disk image for your Mac (Apple for Apple silicon, Intel for Intel) and drag FX Studio to Applications. The file is named OBS.app. This build is ad-hoc signed and not notarized. After the first refusal, allow it in System Settings under Privacy & Security, or run \`xattr -dr com.apple.quarantine /Applications/OBS.app\`.
+EOF
+}
+
 publish_release() {
   local dir=$1
   local tag
@@ -94,19 +119,11 @@ publish_release() {
     return 1
   fi
   local notes
-  notes="$(
-    cat <<'EOF'
-FX Studio: https://fx-base.dev/solutions/fx-studio
-
-Ubuntu 24.04: install the deb with `sudo apt install ./OBS-Studio-Ubuntu-24.04-x86_64.deb`.
-Ubuntu 26.04: install the deb with `sudo apt install ./OBS-Studio-Ubuntu-26.04-x86_64.deb`.
-
-macOS: open the disk image for your Mac (Apple for Apple silicon, Intel for Intel) and drag FX Studio to Applications. The file is named OBS.app. This build is ad-hoc signed and not notarized. After the first refusal, allow it in System Settings under Privacy & Security, or run `xattr -dr com.apple.quarantine /Applications/OBS.app`.
-EOF
-  )"
+  notes=$(release_notes) || return 1
   # The tag already exists because it was pushed. --verify-tag refuses to
   # create one. An existing release is updated in place, so the tag stays.
   if gh release view "${tag}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+    gh release edit "${tag}" --repo "${GITHUB_REPOSITORY}" --notes "${notes}"
     gh release upload "${tag}" --repo "${GITHUB_REPOSITORY}" --clobber "${dir}"/*
   else
     gh release create "${tag}" \

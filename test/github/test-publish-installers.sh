@@ -121,4 +121,27 @@ if bash "${script}" "${work}/empty" "${work}/empty-out"; then
 fi
 [[ ! -e "${work}/empty-out/fx-studio-update.json" ]]
 
+notes=$(FX_RELEASE_TAG=v1.2.3 bash -c 'source "$1"; release_notes' _ "${script}")
+python3 - "${notes}" <<'PY'
+import sys
+text = sys.argv[1]
+need = [
+    "curl -fL -o /tmp/OBS-Studio-Ubuntu-24.04-x86_64.deb https://github.com/fbfeix/fx-studio/releases/download/v1.2.3/OBS-Studio-Ubuntu-24.04-x86_64.deb",
+    "sudo apt install --reinstall /tmp/OBS-Studio-Ubuntu-24.04-x86_64.deb",
+    "curl -fL -o /tmp/OBS-Studio-Ubuntu-26.04-x86_64.deb https://github.com/fbfeix/fx-studio/releases/download/v1.2.3/OBS-Studio-Ubuntu-26.04-x86_64.deb",
+    "https://fbfeix.github.io/fx-studio/install.html",
+    "Do not install the Ubuntu 26.04 package on Ubuntu 24.04.",
+    "Quit FX Studio and start it again.",
+]
+for item in need:
+    if item not in text:
+        raise SystemExit("release notes missing: " + item)
+if "releases/latest/download" in text:
+    raise SystemExit("release notes follow a moving download")
+PY
+if ! grep -q 'release edit' "${script}"; then
+  echo 'an existing release keeps its old notes' >&2
+  exit 1
+fi
+
 echo 'publish installers ok'

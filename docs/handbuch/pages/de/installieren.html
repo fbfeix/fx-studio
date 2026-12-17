@@ -1,5 +1,6 @@
-<p>Für Ubuntu 24.04 liegt auf der Veröffentlichung die Datei <code>OBS-Studio-Ubuntu-24.04-x86_64.deb</code>. Die Seite <a href="herunterladen.html">Herunterladen</a> verlinkt die Datei direkt.</p>
-<pre>sudo apt install ./OBS-Studio-Ubuntu-24.04-x86_64.deb</pre>
+<p>Für Ubuntu 24.04 liegt auf der Veröffentlichung die Datei <code>OBS-Studio-Ubuntu-24.04-x86_64.deb</code>. Die Seite <a href="herunterladen.html">Herunterladen</a> verlinkt die Datei direkt. Die Debian-Version bleibt <code>1:0.0.1</code>, deshalb braucht apt <code>--reinstall</code>. Danach FX Studio beenden und neu starten. Die Datei für Ubuntu 26.04 nicht auf Ubuntu 24.04 installieren.</p>
+<pre>curl -fL -o /tmp/OBS-Studio-Ubuntu-24.04-x86_64.deb https://github.com/fbfeix/fx-studio/releases/latest/download/OBS-Studio-Ubuntu-24.04-x86_64.deb
+sudo apt install --reinstall /tmp/OBS-Studio-Ubuntu-24.04-x86_64.deb</pre>
 <p>Das Paket heißt <code>fx-studio</code> und trägt die Debian-Version <code>1:0.0.1</code>. Die Versionsmarke, zum Beispiel v0.0.5, steht im Fenstertitel. Die Debian-Version bleibt, damit das Paket über den offiziellen OBS-Paketen einsortiert wird.</p>
 <p>Eine neuere Marke installiert dasselbe Debian-Paket noch einmal. Das Programm fragt vorher. Die vorgewählte Antwort ist Nicht jetzt. Danach kommt die Systemabfrage und die Neuinstallation.</p>
 <pre>sudo apt-get install --reinstall -y ./OBS-Studio-Ubuntu-24.04-x86_64.deb</pre>
