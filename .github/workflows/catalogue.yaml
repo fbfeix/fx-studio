@@ -26,5 +26,5 @@ jobs:
           FX_API_KEY: ${{ secrets.FX_API_KEY }}
         run: |
           python3 docs/handbuch/publish_catalogue.py \
-            --tag 0.0.6 \
-            --file-download-url https://github.com/fbfeix/fx-studio/releases/download/v0.0.6/OBS-Studio-Ubuntu-24.04-x86_64.deb
+            --tag 0.0.7 \
+            --file-download-url https://github.com/fbfeix/fx-studio/releases/download/v0.0.7/OBS-Studio-Ubuntu-24.04-x86_64.deb

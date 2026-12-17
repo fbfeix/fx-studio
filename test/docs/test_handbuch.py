@@ -226,14 +226,14 @@ def main():
         raise SystemExit("catalogue workflow does not use the repository secret")
     if "secrets.FXBASE_CLIENT_ID" not in catalogue or "secrets.FXBASE_CLIENT_SECRET" not in catalogue:
         raise SystemExit("catalogue workflow does not use the OAuth client")
-    if "--tag 0.0.6" not in catalogue:
-        raise SystemExit("catalogue workflow does not publish 0.0.6")
-    if "0.0.4-page" in catalogue or "--tag 0.0.5" in catalogue:
+    if "--tag 0.0.7" not in catalogue:
+        raise SystemExit("catalogue workflow does not publish 0.0.7")
+    if "0.0.4-page" in catalogue or "--tag 0.0.5" in catalogue or "--tag 0.0.6" in catalogue:
         raise SystemExit("catalogue workflow republishes a version that already exists")
     if "releases/latest/download" in catalogue:
         raise SystemExit("catalogue workflow follows a moving download")
-    if "releases/download/v0.0.6/OBS-Studio-Ubuntu-24.04-x86_64.deb" not in catalogue:
-        raise SystemExit("catalogue workflow does not point at the v0.0.6 package")
+    if "releases/download/v0.0.7/OBS-Studio-Ubuntu-24.04-x86_64.deb" not in catalogue:
+        raise SystemExit("catalogue workflow does not point at the v0.0.7 package")
     if "DELETE" in catalogue or "--replace" in catalogue:
         raise SystemExit("catalogue workflow deletes a published version")
     if "echo" in catalogue.lower():
