@@ -503,6 +503,61 @@
     qproperty-icon: url(theme:Dark/collapse.svg);
 }
 
+.icon-nav-scenes {
+    qproperty-icon: url(theme:Dark/sources/scene.svg);
+}
+
+.icon-nav-sources {
+    qproperty-icon: url(theme:Dark/sources/default.svg);
+}
+
+.icon-nav-audio {
+    qproperty-icon: url(theme:Dark/settings/audio.svg);
+}
+
+.icon-nav-transitions {
+    qproperty-icon: url(theme:Dark/layout-horizontal.svg);
+}
+
+.icon-nav-recordings {
+    qproperty-icon: url(theme:Dark/media/media_play.svg);
+}
+
+.icon-nav-streams {
+    qproperty-icon: url(theme:Dark/settings/stream.svg);
+}
+
+.icon-nav-virtualcam {
+    qproperty-icon: url(theme:Dark/sources/camera.svg);
+}
+
+.icon-nav-collapse {
+    qproperty-icon: url(theme:Dark/left.svg);
+}
+
+#studioSideNav QToolButton {
+    border: none;
+    border-radius: 8px;
+    padding: 6px 8px;
+    text-align: left;
+}
+
+#studioSideNav QToolButton:checked {
+    background-color: #3B2F8A;
+    color: #FFFFFF;
+}
+
+#studioSideNav QLabel#navGroup,
+#studioSideNav QLabel#navCpu,
+#studioSideNav QLabel#navFps {
+    color: var(--text_muted);
+}
+
+#studioSideNav QLabel#navStatusDot {
+    background-color: #3DDC84;
+    border-radius: 4px;
+}
+
 .icon-popout {
     qproperty-icon: url(theme:Dark/popout.svg);
 }

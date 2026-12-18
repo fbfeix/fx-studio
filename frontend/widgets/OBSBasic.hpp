@@ -53,6 +53,7 @@ extern volatile bool recording_paused;
 
 class ColorSelect;
 class OBSAbout;
+class StudioSideNav;
 class OBSBasicAdvAudio;
 class OBSBasicFilters;
 class OBSBasicInteraction;
@@ -459,6 +460,9 @@ private:
 	QPointer<OBSDock> mixerDock;
 
 	void StackTransitionsAboveControls();
+	void ApplyStudioSideNav();
+	void ShowStudioSection(const QString &section);
+	void RefreshStudioNavStatus();
 
 public:
 	void AddDockWidget(QDockWidget *dock, Qt::DockWidgetArea area, bool extraBrowser = false);
@@ -1175,6 +1179,10 @@ private:
 	OBS::Vertical::StreamSession verticalStreamSession;
 	QPointer<OBSDock> verticalDock;
 	QPointer<OBSDock> recordingsDock;
+	QPointer<OBSDock> studioNavDock;
+	QPointer<StudioSideNav> studioNav;
+	QPointer<OBSDock> streamsSectionDock;
+	QPointer<OBSDock> virtualCamSectionDock;
 	std::unique_ptr<OBS::Cloud::UploadScheduler> cloudUploads;
 
 	void EnsureCloudScheduler();

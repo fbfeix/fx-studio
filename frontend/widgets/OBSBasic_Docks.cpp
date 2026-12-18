@@ -18,6 +18,7 @@
 ******************************************************************************/
 
 #include "OBSBasic.hpp"
+#include "StudioSideNav.hpp"
 
 #include <qt-wrappers.hpp>
 
@@ -108,6 +109,93 @@ void OBSBasic::on_resetDocks_triggered(bool force)
 	resizeDocks({ui->scenesDock, ui->sourcesDock}, {sideDockWidth, sideDockWidth}, Qt::Horizontal);
 
 	activateWindow();
+	ApplyStudioSideNav();
+}
+
+void OBSBasic::ShowStudioSection(const QString &section)
+{
+	struct Section {
+		const char *id;
+		QDockWidget *dock;
+	};
+	const Section sections[] = {
+		{"scenes", ui->scenesDock},
+		{"sources", ui->sourcesDock},
+		{"audio", ui->mixerDock},
+		{"transitions", ui->transitionsDock},
+		{"recordings", recordingsDock},
+		{"streams", streamsSectionDock},
+		{"virtualcam", virtualCamSectionDock},
+	};
+
+	QDockWidget *chosen = nullptr;
+	for (const Section &item : sections) {
+		if (item.dock && section == QLatin1String(item.id)) {
+			chosen = item.dock;
+		}
+	}
+	if (!chosen) {
+		return;
+	}
+	for (const Section &item : sections) {
+		if (item.dock && item.dock != chosen) {
+			item.dock->setVisible(false);
+		}
+	}
+	chosen->setFloating(false);
+	if (dockWidgetArea(chosen) != Qt::LeftDockWidgetArea) {
+		addDockWidget(Qt::LeftDockWidgetArea, chosen);
+	}
+	if (studioNavDock) {
+		splitDockWidget(studioNavDock, chosen, Qt::Horizontal);
+		resizeDocks({studioNavDock, chosen}, {studioNavDock->width(), 280}, Qt::Horizontal);
+	}
+	chosen->setVisible(true);
+	chosen->raise();
+	if (studioNav) {
+		studioNav->SetSection(section);
+	}
+}
+
+void OBSBasic::ApplyStudioSideNav()
+{
+	if (!studioNavDock || !studioNav) {
+		return;
+	}
+	studioNavDock->setFeatures(QDockWidget::NoDockWidgetFeatures);
+	studioNavDock->setAllowedAreas(Qt::LeftDockWidgetArea);
+	studioNavDock->setFloating(false);
+	studioNavDock->setVisible(true);
+	if (dockWidgetArea(studioNavDock) != Qt::LeftDockWidgetArea) {
+		addDockWidget(Qt::LeftDockWidgetArea, studioNavDock);
+	}
+	const bool collapsed = config_get_bool(App()->GetUserConfig(), "BasicWindow", "SideNavCollapsed");
+	studioNav->SetCollapsed(collapsed);
+	studioNavDock->setFixedWidth(collapsed ? 64 : 208);
+	const char *saved = config_get_string(App()->GetUserConfig(), "BasicWindow", "SideNavSection");
+	const QString section = (saved && *saved) ? QString::fromUtf8(saved) : QStringLiteral("scenes");
+	ShowStudioSection(section);
+	RefreshStudioNavStatus();
+}
+
+void OBSBasic::RefreshStudioNavStatus()
+{
+	if (!studioNav) {
+		return;
+	}
+	QString status = QTStr("Basic.SideNav.Ready");
+	if (StreamingActive()) {
+		status = QTStr("Basic.Stats.Status.Live");
+	} else if (RecordingActive()) {
+		status = QTStr("Basic.Stats.Status.Recording");
+	}
+	studioNav->SetStatusText(status);
+	studioNav->SetCpuText(QStringLiteral("CPU %1%").arg(GetCPUUsage(), 0, 'f', 1));
+	struct obs_video_info info = {};
+	if (obs_get_video_info(&info) && info.fps_den != 0) {
+		const double fps = double(info.fps_num) / double(info.fps_den);
+		studioNav->SetFpsText(QStringLiteral("FPS %1").arg(fps, 0, 'f', 2));
+	}
 }
 
 void OBSBasic::on_lockDocks_toggled(bool lock)
@@ -140,6 +228,10 @@ void OBSBasic::on_lockDocks_toggled(bool lock)
 		extraBrowserDocks[i]->setFeatures(features);
 	}
 #endif
+
+	if (studioNavDock) {
+		studioNavDock->setFeatures(QDockWidget::NoDockWidgetFeatures);
+	}
 }
 
 void OBSBasic::on_sideDocks_toggled(bool side)

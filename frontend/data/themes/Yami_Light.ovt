@@ -189,6 +189,43 @@ QPushButton#sourceFiltersButton {
     qproperty-icon: url(theme:Light/collapse.svg);
 }
 
+.icon-nav-scenes {
+    qproperty-icon: url(theme:Light/sources/scene.svg);
+}
+
+.icon-nav-sources {
+    qproperty-icon: url(theme:Light/sources/default.svg);
+}
+
+.icon-nav-audio {
+    qproperty-icon: url(theme:Light/settings/audio.svg);
+}
+
+.icon-nav-transitions {
+    qproperty-icon: url(theme:Light/layout-horizontal.svg);
+}
+
+.icon-nav-recordings {
+    qproperty-icon: url(theme:Light/media/media_play.svg);
+}
+
+.icon-nav-streams {
+    qproperty-icon: url(theme:Light/settings/stream.svg);
+}
+
+.icon-nav-virtualcam {
+    qproperty-icon: url(theme:Light/sources/camera.svg);
+}
+
+.icon-nav-collapse {
+    qproperty-icon: url(theme:Light/left.svg);
+}
+
+#studioSideNav QToolButton:checked {
+    background-color: #D9D6F5;
+    color: #1A1A1A;
+}
+
 .icon-popout {
     qproperty-icon: url(theme:Light/popout.svg);
 }

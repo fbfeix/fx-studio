@@ -22,10 +22,14 @@
 
 #include "ColorSelect.hpp"
 #include "OBSBasicControls.hpp"
+#include "StudioSideNav.hpp"
 #include "OBSBasicStats.hpp"
 #include "plugin-manager/PluginManager.hpp"
 
 #include <obs-module.h>
+
+#include <QPushButton>
+#include <QVBoxLayout>
 
 #include <docks/RecordingsDock.hpp>
 #include <docks/VerticalCanvasDock.hpp>
@@ -313,6 +317,60 @@ OBSBasic::OBSBasic(QWidget *parent) : OBSMainWindow(parent), undo_s(ui), ui(new 
 	splitDockWidget(verticalDock, recordingsDock, Qt::Vertical);
 	ui->menuDocks->addAction(recordingsDock->toggleViewAction());
 
+	studioNav = new StudioSideNav(this);
+	studioNavDock = new OBSDock(this);
+	studioNavDock->setObjectName(QStringLiteral("studioSideNavDock"));
+	studioNavDock->setFeatures(QDockWidget::NoDockWidgetFeatures);
+	studioNavDock->setAllowedAreas(Qt::LeftDockWidgetArea);
+	studioNavDock->setTitleBarWidget(new QWidget(studioNavDock));
+	studioNavDock->setWidget(studioNav);
+	studioNavDock->setFixedWidth(208);
+	addDockWidget(Qt::LeftDockWidgetArea, studioNavDock);
+	connect(studioNav, &StudioSideNav::SectionSelected, this, [this](const QString &section) {
+		ShowStudioSection(section);
+		config_set_string(App()->GetUserConfig(), "BasicWindow", "SideNavSection", QT_TO_UTF8(section));
+	});
+	connect(studioNav, &StudioSideNav::CollapseToggled, this, [this](bool collapsed) {
+		studioNavDock->setFixedWidth(collapsed ? 64 : 208);
+		config_set_bool(App()->GetUserConfig(), "BasicWindow", "SideNavCollapsed", collapsed);
+	});
+
+	auto makeToggleDock = [this](const char *objectName, const char *titleKey, const char *buttonName,
+				     const char *startKey, void (OBSBasic::*slot)()) {
+		auto *dock = new OBSDock(this);
+		dock->setObjectName(QString::fromUtf8(objectName));
+		dock->setWindowTitle(QTStr(titleKey));
+		auto *page = new QWidget(dock);
+		auto *pageLayout = new QVBoxLayout(page);
+		auto *button = new QPushButton(QTStr(startKey), page);
+		button->setObjectName(QString::fromUtf8(buttonName));
+		pageLayout->addWidget(button);
+		pageLayout->addStretch(1);
+		dock->setWidget(page);
+		connect(button, &QPushButton::clicked, this, slot);
+		addDockWidget(Qt::LeftDockWidgetArea, dock);
+		dock->setVisible(false);
+		return dock;
+	};
+	streamsSectionDock = makeToggleDock("streamsSectionDock", "Basic.SideNav.Streams", "navStreamAction",
+					    "Basic.Main.StartStreaming", &OBSBasic::StreamActionTriggered);
+	virtualCamSectionDock = makeToggleDock("virtualCamSectionDock", "Basic.VCam.VirtualCamera",
+					       "navVirtualCamAction", "Basic.Main.StartVirtualCam",
+					       &OBSBasic::VirtualCamActionTriggered);
+	if (QPushButton *streamButton = streamsSectionDock->findChild<QPushButton *>("navStreamAction")) {
+		connect(this, &OBSBasic::StreamingStarted, streamButton,
+			[streamButton](bool) { streamButton->setText(QTStr("Basic.Main.StopStreaming")); });
+		connect(this, &OBSBasic::StreamingStopped, streamButton,
+			[streamButton](bool) { streamButton->setText(QTStr("Basic.Main.StartStreaming")); });
+	}
+	if (QPushButton *cameraButton = virtualCamSectionDock->findChild<QPushButton *>("navVirtualCamAction")) {
+		connect(this, &OBSBasic::VirtualCamStarted, cameraButton,
+			[cameraButton]() { cameraButton->setText(QTStr("Basic.Main.StopVirtualCam")); });
+		connect(this, &OBSBasic::VirtualCamStopped, cameraButton,
+			[cameraButton]() { cameraButton->setText(QTStr("Basic.Main.StartVirtualCam")); });
+	}
+	ShowStudioSection(QStringLiteral("scenes"));
+
 	startingDockLayout = saveState();
 
 	statsDock = new OBSDock();
@@ -415,6 +473,7 @@ OBSBasic::OBSBasic(QWidget *parent) : OBSMainWindow(parent), undo_s(ui), ui(new 
 	cpuUsageInfo = os_cpu_usage_info_start();
 	cpuUsageTimer = new QTimer(this);
 	connect(cpuUsageTimer.data(), &QTimer::timeout, ui->statusbar, &OBSBasicStatusBar::UpdateCPUUsage);
+	connect(cpuUsageTimer.data(), &QTimer::timeout, this, &OBSBasic::RefreshStudioNavStatus);
 	cpuUsageTimer->start(3000);
 
 	diskFullTimer = new QTimer(this);
@@ -1203,6 +1262,7 @@ void OBSBasic::OBSInit()
 			on_resetDocks_triggered(true);
 		}
 	}
+	ApplyStudioSideNav();
 
 	bool transitionsStacked = config_get_bool(App()->GetUserConfig(), "BasicWindow", "TransitionsAboveControls");
 	if (!transitionsStacked) {
