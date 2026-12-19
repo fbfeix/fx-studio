@@ -347,7 +347,7 @@ OBSBasic::OBSBasic(QWidget *parent) : OBSMainWindow(parent), undo_s(ui), ui(new 
 		pageLayout->addWidget(button);
 		pageLayout->addStretch(1);
 		dock->setWidget(page);
-		connect(button, &QPushButton::clicked, this, slot);
+		connect(button, &QPushButton::clicked, this, [this, slot](bool) { (this->*slot)(); });
 		addDockWidget(Qt::LeftDockWidgetArea, dock);
 		dock->setVisible(false);
 		return dock;

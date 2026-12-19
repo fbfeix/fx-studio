@@ -52,8 +52,18 @@ def main() -> int:
         raise SystemExit("the side menu cannot collapse to icons")
     if "navStatus" not in nav or "navCpu" not in nav or "navFps" not in nav:
         raise SystemExit("the side menu has no status at the bottom")
+    if 'setObjectName(QStringLiteral("navStatusCard"))' not in nav:
+        raise SystemExit("the studio status is not a card")
+    if "metricsRow->addWidget(navCpu)" not in nav or "metricsRow->addWidget(navFps)" not in nav:
+        raise SystemExit("CPU and FPS are not on one line")
+    if "layout->addWidget(navCpu)" in nav or "layout->addWidget(navFps)" in nav:
+        raise SystemExit("CPU and FPS are stacked under the status")
+    if "navStatusCard->setVisible" not in nav:
+        raise SystemExit("the status card stays open when the menu collapses")
     if "Basic.SideNav.Group" not in nav:
         raise SystemExit("the side menu draws the app title instead of the menu")
+    if '#include "OBSApp.hpp"' not in nav:
+        raise SystemExit("the side menu cannot translate its labels")
 
     if "studioNavDock" not in basic or "NoDockWidgetFeatures" not in basic:
         raise SystemExit("the side menu is still a movable dock")
@@ -88,6 +98,14 @@ def main() -> int:
             raise SystemExit(f"missing theme icon {icon}")
     if "#studioSideNav QToolButton:checked" not in theme:
         raise SystemExit("the selected menu entry is not marked")
+    checked = theme.split("#studioSideNav QToolButton:checked", 1)[-1][:240]
+    light_checked = light.split("#studioSideNav QToolButton:checked", 1)[-1][:240]
+    if "#284CB8" not in checked or "#D6E2FA" not in light_checked:
+        raise SystemExit("the selected entry is not the theme blue")
+    if "#3B2F8A" in theme or "#D9D6F5" in light:
+        raise SystemExit("the selected entry is still purple")
+    if "#navStatusCard" not in theme or "#navStatusCard" not in light:
+        raise SystemExit("the status card has no frame")
 
     for key in (
         "Basic.SideNav.Group",

@@ -33,6 +33,7 @@ private:
 	bool collapsed = false;
 	QString section = QStringLiteral("scenes");
 	QLabel *navGroup = nullptr;
+	QWidget *navStatusCard = nullptr;
 	QLabel *navStatus = nullptr;
 	QLabel *navCpu = nullptr;
 	QLabel *navFps = nullptr;

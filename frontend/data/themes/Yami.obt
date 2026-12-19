@@ -543,8 +543,18 @@
 }
 
 #studioSideNav QToolButton:checked {
-    background-color: #3B2F8A;
+    background-color: #284CB8;
     color: #FFFFFF;
+}
+
+#studioSideNav QWidget#navStatusCard {
+    background-color: #16181F;
+    border: 1px solid #323540;
+    border-radius: 12px;
+}
+
+#studioSideNav QLabel#navStatus {
+    color: var(--text);
 }
 
 #studioSideNav QLabel#navGroup,

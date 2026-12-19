@@ -1,5 +1,7 @@
 #include "StudioSideNav.hpp"
 
+#include "OBSApp.hpp"
+
 #include <qt-wrappers.hpp>
 
 #include <QButtonGroup>
@@ -51,24 +53,36 @@ StudioSideNav::StudioSideNav(QWidget *parent) : QWidget(parent)
 	connect(collapseButton, &QToolButton::clicked, this, [this]() { SetCollapsed(!collapsed); });
 	layout->addWidget(collapseButton);
 
+	navStatusCard = new QWidget(this);
+	navStatusCard->setObjectName(QStringLiteral("navStatusCard"));
+	auto *cardLayout = new QVBoxLayout(navStatusCard);
+	cardLayout->setContentsMargins(12, 10, 12, 10);
+	cardLayout->setSpacing(4);
+
 	auto *statusRow = new QHBoxLayout();
-	statusRow->setContentsMargins(4, 8, 4, 0);
+	statusRow->setContentsMargins(0, 0, 0, 0);
 	statusRow->setSpacing(8);
-	auto *dot = new QLabel(this);
+	auto *dot = new QLabel(navStatusCard);
 	dot->setObjectName(QStringLiteral("navStatusDot"));
 	dot->setFixedSize(8, 8);
-	navStatus = new QLabel(QTStr("Basic.SideNav.Ready"), this);
+	navStatus = new QLabel(QTStr("Basic.SideNav.Ready"), navStatusCard);
 	navStatus->setObjectName(QStringLiteral("navStatus"));
 	statusRow->addWidget(dot, 0, Qt::AlignVCenter);
 	statusRow->addWidget(navStatus, 1);
-	layout->addLayout(statusRow);
+	cardLayout->addLayout(statusRow);
 
-	navCpu = new QLabel(this);
+	navCpu = new QLabel(navStatusCard);
 	navCpu->setObjectName(QStringLiteral("navCpu"));
-	navFps = new QLabel(this);
+	navFps = new QLabel(navStatusCard);
 	navFps->setObjectName(QStringLiteral("navFps"));
-	layout->addWidget(navCpu);
-	layout->addWidget(navFps);
+	auto *metricsRow = new QHBoxLayout();
+	metricsRow->setContentsMargins(16, 0, 0, 0);
+	metricsRow->setSpacing(16);
+	metricsRow->addWidget(navCpu);
+	metricsRow->addWidget(navFps);
+	metricsRow->addStretch(1);
+	cardLayout->addLayout(metricsRow);
+	layout->addWidget(navStatusCard);
 
 	SetSection(section);
 	ApplyCollapsed();
@@ -145,6 +159,7 @@ void StudioSideNav::ApplyCollapsed()
 {
 	setFixedWidth(collapsed ? kCollapsedWidth : kExpandedWidth);
 	navGroup->setVisible(!collapsed);
+	navStatusCard->setVisible(!collapsed);
 	navStatus->setVisible(!collapsed);
 	navCpu->setVisible(!collapsed);
 	navFps->setVisible(!collapsed);

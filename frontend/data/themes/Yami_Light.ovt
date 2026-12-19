@@ -222,8 +222,14 @@ QPushButton#sourceFiltersButton {
 }
 
 #studioSideNav QToolButton:checked {
-    background-color: #D9D6F5;
+    background-color: #D6E2FA;
     color: #1A1A1A;
+}
+
+#studioSideNav QWidget#navStatusCard {
+    background-color: #F7F7F8;
+    border: 1px solid #D5D5DA;
+    border-radius: 12px;
 }
 
 .icon-popout {
